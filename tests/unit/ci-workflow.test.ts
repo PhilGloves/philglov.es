@@ -45,7 +45,12 @@ test("no trigger runs a fork's code with this repository's secrets or write toke
   for (const w of workflows) {
     assert.doesNotMatch(w.text, /pull_request_target|workflow_run|issue_comment/, w.name);
     assert.match(w.text, /^permissions:\n {2}contents: read\n/m, `${w.name}: read-only token by default`);
-    assert.doesNotMatch(w.text, /^\s*[a-z-]+:\s*write\s*$/m, `${w.name}: no job asks for a write permission`);
+    // `permission-*` inputs narrow a GitHub App token (decision 0049), not GITHUB_TOKEN.
+    assert.doesNotMatch(
+      w.text,
+      /^\s*(?!permission-)[a-z-]+:\s*write\s*$/m,
+      `${w.name}: no job asks for a write permission`,
+    );
   }
   // Previews (Cloudflare token) only for branches of this repository, never Dependabot's.
   assert.match(ci, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
@@ -97,4 +102,30 @@ test("the CV is left out of the dist artifact, and every deploy that uses the ar
   const downloads = ci.match(/uses: actions\/download-artifact@/g) ?? [];
   assert.ok(downloads.length > 0);
   assert.equal(ci.match(/run: node scripts\/publish-cv\.ts/g)?.length, downloads.length);
+});
+
+// Decision 0049: Dependabot pull requests auto-merge with a GitHub App token, so the merge runs CI on main.
+test("Dependabot auto-merge: Dependabot only, no pull request code, the App key in one job, majors by hand", () => {
+  const am = readFileSync(new URL("dependabot-auto-merge.yml", dir), "utf8");
+  for (const guard of [
+    "github.event.pull_request.user.login == 'dependabot[bot]'",
+    "github.event.pull_request.user.id == 49699333",
+    "github.actor == 'dependabot[bot]'",
+    "github.event.pull_request.head.repo.full_name == github.repository",
+  ])
+    assert.ok(am.includes(guard), guard);
+  assert.match(am, /^on:\n {2}pull_request:\n\n/m, "pull_request only: Dependabot secrets, never a fork's");
+  assert.doesNotMatch(am, /actions\/checkout|head\.sha|head\.ref|pnpm|npm |node /, "nothing of the pull request runs");
+  const [meta = "", merge = ""] = am.split(/^ {2}auto-merge:$/m);
+  assert.doesNotMatch(meta, /secrets\./, "the job that runs fetch-metadata holds no secret");
+  assert.deepEqual(
+    [...merge.matchAll(/uses: ([^@\s]+)@/g)].map((m) => m[1]),
+    ["actions/create-github-app-token"],
+  );
+  assert.match(merge, /needs\.meta\.outputs\.update-type == 'version-update:semver-patch'/);
+  assert.match(merge, /needs\.meta\.outputs\.update-type == 'version-update:semver-minor'/);
+  assert.doesNotMatch(merge, /semver-major/);
+  for (const own of ["create-github-app-token", "fetch-metadata"])
+    assert.ok(merge.includes(`!contains(github.event.pull_request.body, '${own}')`), own);
+  assert.match(merge, /run: gh pr merge --auto --merge "\$PR_URL"\n/);
 });

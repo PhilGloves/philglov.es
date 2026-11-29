@@ -1,0 +1,75 @@
+# Dependabot pull requests merge by themselves once Test is green (decision 0049): patch and minor updates of npm
+# packages and GitHub Actions. Majors, and updates of the two actions this file uses, wait for the owner.
+#
+# A merge made with GITHUB_TOKEN starts no workflow run, so main would neither test nor deploy it. Auto-merge is turned
+# on with a token of the GitHub App "philglov-dependabot-merge" instead, as the publisher App does (0021): GitHub then
+# merges as that App, and the push to main runs CI as usual (Test, then the deploys).
+#
+# A run started by Dependabot reads Dependabot secrets only and gets a read-only token. No job checks out or runs the
+# pull request's code.
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  meta:
+    name: Read the update
+    # Dependabot on this repository only: the author by login and by id (a login can be renamed, the id cannot, and no
+    # person's login can contain "[bot]"); the actor, so a push by anyone else to the branch is skipped; and a head
+    # branch of this repository, never a fork.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.user.id == 49699333 &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      update-type: ${{ steps.meta.outputs.update-type }}
+      ecosystem: ${{ steps.meta.outputs.package-ecosystem }}
+    steps:
+      # It also checks that Dependabot opened the pull request and signed its commit; its outputs stay empty otherwise.
+      # For a group, update-type is the highest update in it.
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+  auto-merge:
+    name: Turn on auto-merge
+    needs: meta
+    # A new version of either action of this file would run with the App's key, or decide what merges, before anyone
+    # read it, so those pull requests are merged by hand. Dependabot lists every package it updates in the body.
+    if: >-
+      (needs.meta.outputs.update-type == 'version-update:semver-patch' ||
+      needs.meta.outputs.update-type == 'version-update:semver-minor') &&
+      (needs.meta.outputs.ecosystem == 'npm_and_yarn' || needs.meta.outputs.ecosystem == 'github_actions') &&
+      !contains(github.event.pull_request.body, 'create-github-app-token') &&
+      !contains(github.event.pull_request.body, 'fetch-metadata')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.MERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          # A GitHub Actions update changes .github/workflows/, which GitHub may refuse to merge without it.
+          permission-workflows: write
+      # Test, required by the ruleset "Protect main", still decides when the merge happens.
+      - name: Turn on auto-merge (merge commit)
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --merge "$PR_URL"

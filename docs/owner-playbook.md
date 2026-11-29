@@ -83,7 +83,8 @@ Deploys run after Test, as **Deploy staging** (every merge), **Deploy preview** 
 
 2. Revert the pull request that caused it: its page on GitHub → **Revert** → a new pull request opens → wait for a
    green Test → merge. Until it is merged, merge nothing else and do not publish from the phone: each merge deploys
-   `main` again, bad change included.
+   `main` again, bad change included. Dependabot pull requests merge by themselves too: on each open one, click
+   **Disable auto-merge**.
 3. A rollback does not undo database migrations. Comments and reports that were lost come back from the weekly backup
    (README, "Restoring comments and reports").
 
@@ -130,7 +131,14 @@ secret put` for preview). With a new form key, a form already open in someone's 
    - Check: the next time you publish, Publish opens its pull request as usual. "Publishing is not set up" or a
      GitHub error means the new key is not in place for that site. (Do not publish a test entry to check: it merges
      by itself.)
-7. **A lost laptop.** It holds wrangler's login and perhaps photo originals. Change your Cloudflare password and sign
+7. **Dependabot merge App key, `MERGE_APP_PRIVATE_KEY`.** Urgent: whoever has it can merge any pull request whose
+   Test is green and change workflow files on a branch.
+   - Revoke: GitHub → Settings → Developer settings → **GitHub Apps** → `philglov-dependabot-merge` → **Edit** →
+     **Private keys** → the key → **Delete**. Dependabot pull requests then wait for you, as before 0049.
+   - Create and paste: `docs/setup.md` step 10c, steps 4 and 6 (a new key into the Dependabot secret, file deleted).
+   - Check: the next Dependabot patch or minor pull request shows "enabled auto-merge" (see "A Dependabot pull
+     request").
+8. **A lost laptop.** It holds wrangler's login and perhaps photo originals. Change your Cloudflare password and sign
    out its other sessions (My Profile _(not checked)_), revoke the laptop's R2 token (list 3), and check GitHub →
    Settings → **Sessions**.
 
@@ -141,10 +149,19 @@ step 7).
 
 Every week Dependabot opens pull requests that update a package (`Bump astro from 7.4.8 to 7.4.12`) or a GitHub
 Action. They get no preview. The guide's rule: merge only when Test is green; a major version gets its own pull
-request and a full QA run.
+request and a full QA run. Since decision 0049 (once `docs/setup.md` step 10c is done) an ordinary update merges by
+itself when Test is green; you act only on the others.
 
 1. Read the title: `from A.B.C to X.Y.Z`. Only the last number changed, or the middle one: an ordinary update. The first
    number changed (`7.4.12 to 8.0.0`): a major one, step 6.
+   - **Ordinary:** a minute after it opens, the pull request's timeline shows `philglov-dependabot-merge` **enabled
+     auto-merge**, and its checks list **Dependabot auto-merge** green. When Test is green the same App merges it, and
+     Actions shows a CI run on `main` (event `push`) that deploys. Nothing to do; afterwards look at two or three pages.
+     To hold one back, click **Disable auto-merge** on it.
+   - **By hand, steps 2 to 4:** an update of `actions/create-github-app-token` or `dependabot/fetch-metadata` (the two
+     actions of the auto-merge, on purpose), or an ordinary one with no "enabled auto-merge" line. For the last, open
+     Actions → **Dependabot auto-merge** → its run: red at **Turn on auto-merge** means the App's secrets are missing
+     or its key was revoked (`docs/setup.md` step 10c).
 2. **Files changed** should show only `package.json` and `pnpm-lock.yaml` (or, for an Action, one line in
    `.github/workflows/ci.yml` with a new commit number). Anything else: do not merge; ask an agent.
 3. Wait for **Test** (the full scope: about a quarter of an hour).
