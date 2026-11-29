@@ -56,12 +56,12 @@ export async function adminPage(
                   ${nav(
                     "comments",
                     "/admin#comments",
-                    counts ? html`Comments (<span data-count="comments">${counts.comments}</span>)` : "Comments",
+                    counts ? html`Comments <span data-count="comments">${counts.comments}</span>` : "Comments",
                   )}
                   ${nav(
                     "reports",
                     "/admin#reports",
-                    counts ? html`Reports (<span data-count="reports">${counts.reports}</span>)` : "Reports",
+                    counts ? html`Reports <span data-count="reports">${counts.reports}</span>` : "Reports",
                   )}
                   ${nav("write", "/admin/write", "Write")}
                 </ul>

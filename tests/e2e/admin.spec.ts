@@ -39,8 +39,8 @@ const reportStatus = (id: number) =>
   (admin.db.prepare("SELECT status FROM reports WHERE id = ?").get(id) as { status: string } | undefined)?.status;
 
 async function expectCounts(page: Page, comments: number, reports: number) {
-  await expect(page.locator(".admin-nav")).toContainText(`Comments (${comments})`);
-  await expect(page.locator(".admin-nav")).toContainText(`Reports (${reports})`);
+  await expect(page.locator(".admin-nav a").nth(0)).toHaveText(`Comments ${comments}`);
+  await expect(page.locator(".admin-nav a").nth(1)).toHaveText(`Reports ${reports}`);
   await expect(page.locator("#comments")).toHaveText(`Comments to moderate (${comments})`);
   await expect(page.locator("#reports")).toHaveText(`Error reports (${reports})`);
 }
@@ -302,7 +302,7 @@ test("the bar is one line at 320 px with two-digit counts; /admin/write has only
     }),
   );
   expect(new Set(links.map((l) => l.top)).size, "one line").toBe(1);
-  expect(Math.max(...links.map((l) => l.right))).toBeLessThanOrEqual(320);
+  expect(Math.max(...links.map((l) => l.right)), "inside the 16 px gutter").toBeLessThanOrEqual(304);
   for (const l of links) {
     expect(l.height).toBeGreaterThanOrEqual(44);
     expect(l.border).toBe("0px");

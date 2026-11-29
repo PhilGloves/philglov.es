@@ -2091,7 +2091,7 @@
   }
 
   /* One slim row that scrolls away with the page (0048): plain words, the current page underlined, not only coloured.
-   * 18 px, 16 px apart, and no title on a phone: the row holds at 320 px with two-digit counts (355 px at 20 px / 24 px). */
+   * Counts without brackets, 16 px apart, no title on a phone: the row holds at 320 px with two-digit counts. */
   .admin-bar {
     display: flex;
     align-items: center;
@@ -2123,7 +2123,6 @@
   }
 
   .admin-nav a {
-    font-size: var(--fs-18);
     font-weight: 600;
   }
 
