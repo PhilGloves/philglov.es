@@ -39,8 +39,8 @@ const reportStatus = (id: number) =>
   (admin.db.prepare("SELECT status FROM reports WHERE id = ?").get(id) as { status: string } | undefined)?.status;
 
 async function expectCounts(page: Page, comments: number, reports: number) {
-  await expect(page.locator(".admin-nav")).toContainText(`Comments (${comments})`);
-  await expect(page.locator(".admin-nav")).toContainText(`Reports (${reports})`);
+  await expect(page.locator(".admin-nav a").nth(0)).toHaveText(`Comments (${comments})`);
+  await expect(page.locator(".admin-nav a").nth(1)).toHaveText(`Reports (${reports})`);
   await expect(page.locator("#comments")).toHaveText(`Comments to moderate (${comments})`);
   await expect(page.locator("#reports")).toHaveText(`Error reports (${reports})`);
 }
@@ -282,4 +282,85 @@ test.describe("JavaScript off: plain posts", () => {
     expect(page.url()).toBe(`${ADMIN}/admin`);
     expect(status(id)?.status).toBe("pending");
   });
+});
+
+// Decision 0048: one slim row that scrolls away; on /admin/write only a quiet link back. /admin has one user, on a
+// 390 px phone: there the row is one line with single-digit counts; narrower, or with two-digit counts, it may wrap,
+// but cleanly (owner's choice).
+async function navLinks(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 700 });
+  // Measured in Crimson Pro, not the wider fallback it shows while the font is still loading.
+  expect(await page.evaluate(() => document.fonts.load('600 20px "Crimson Pro"').then((f) => f.length))).toBe(1);
+  await page.evaluate(() => document.fonts.ready);
+  return page.locator(".admin-nav a").evaluateAll((as) =>
+    as.map((a) => {
+      const r = a.getBoundingClientRect();
+      const s = getComputedStyle(a);
+      return {
+        ...{ left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height },
+        ...{ border: s.borderTopWidth, line: s.textDecorationLine },
+      };
+    }),
+  );
+}
+type Box = Awaited<ReturnType<typeof navLinks>>[number];
+
+/** No sideways scroll, every link inside the 16 px gutter and at least 44 px tall, no two links overlapping. */
+async function expectCleanRow(page: Page, width: number, links: Box[]) {
+  const seen = `${width} px: ${JSON.stringify(links)}`;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), seen).toBeLessThanOrEqual(width);
+  for (const [i, a] of links.entries()) {
+    expect(a.left, seen).toBeGreaterThanOrEqual(16);
+    expect(a.right, seen).toBeLessThanOrEqual(width - 16);
+    expect(a.height, seen).toBeGreaterThanOrEqual(44);
+    for (const b of links.slice(i + 1))
+      expect(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, `overlap at ${seen}`).toBe(
+        false,
+      );
+  }
+}
+
+test("at 390 px the bar is one slim line with single-digit counts; /admin/write has only the link back", async ({
+  page,
+}) => {
+  for (let i = 0; i < 3; i++) admin.comment({ name: `C${i}` });
+  admin.report();
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto(`${ADMIN}/admin`);
+  await expectCounts(page, 3, 1);
+  await expect(page.locator(".admin-bar b")).toBeHidden();
+  const bar = await page.locator(".admin-bar").evaluate((el) => getComputedStyle(el).position);
+  expect(bar).toBe("static");
+  const links = await navLinks(page, 390);
+  expect(new Set(links.map((l) => l.top)).size, `one line: ${JSON.stringify(links)}`).toBe(1);
+  await expectCleanRow(page, 390, links);
+  for (const l of links) expect(l.border).toBe("0px");
+  expect(links[0]?.line, "the current page is underlined").toBe("underline");
+  expect(links[1]?.line).toBe("none");
+
+  await page.setViewportSize({ width: 768, height: 700 });
+  await expect(page.locator(".admin-bar b")).toBeVisible();
+
+  await page.goto(`${ADMIN}/admin/write`);
+  await expect(page.locator(".admin-bar")).toHaveCount(0);
+  const back = page.getByRole("navigation", { name: "Admin" }).getByRole("link");
+  await expect(back).toHaveAccessibleName("Admin");
+  await expect(back).toHaveAttribute("href", "/admin");
+  expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
+
+test("with two-digit counts the bar wraps cleanly at 320, 360 and 390 px", async ({ page }) => {
+  for (let i = 0; i < 12; i++) admin.comment({ name: `C${i}` });
+  for (let i = 0; i < 10; i++) admin.report();
+  await page.goto(`${ADMIN}/admin`);
+  await expectCounts(page, 12, 10);
+  for (const width of [320, 360, 390]) {
+    const links = await navLinks(page, width);
+    await expectCleanRow(page, width, links);
+    // Reported, not asserted: whether two-digit counts still fit on one line at the owner's 390 px (0048).
+    if (width === 390) {
+      const lines = new Set(links.map((l) => l.top)).size;
+      process.stdout.write(`0048: two-digit counts at 390 px: ${lines} line(s) ${JSON.stringify(links)}\n`);
+    }
+  }
 });
