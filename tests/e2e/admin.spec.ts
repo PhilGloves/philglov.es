@@ -294,6 +294,9 @@ test("the bar is one line at 320 px with two-digit counts; /admin/write has only
   await expect(page.locator(".admin-bar b")).toBeHidden();
   const bar = await page.locator(".admin-bar").evaluate((el) => getComputedStyle(el).position);
   expect(bar).toBe("static");
+  // Measured in Crimson Pro, not the wider fallback it shows while the font is still loading.
+  expect(await page.evaluate(() => document.fonts.load('600 20px "Crimson Pro"').then((f) => f.length))).toBe(1);
+  await page.evaluate(() => document.fonts.ready);
   const links = await page.locator(".admin-nav a").evaluateAll((as) =>
     as.map((a) => {
       const r = a.getBoundingClientRect();
@@ -301,7 +304,7 @@ test("the bar is one line at 320 px with two-digit counts; /admin/write has only
       return { top: r.top, right: r.right, height: r.height, border: s.borderTopWidth, line: s.textDecorationLine };
     }),
   );
-  expect(new Set(links.map((l) => l.top)).size, "one line").toBe(1);
+  expect(new Set(links.map((l) => l.top)).size, `one line: ${JSON.stringify(links)}`).toBe(1);
   expect(Math.max(...links.map((l) => l.right)), "inside the 16 px gutter").toBeLessThanOrEqual(304);
   for (const l of links) {
     expect(l.height).toBeGreaterThanOrEqual(44);
