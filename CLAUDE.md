@@ -265,6 +265,9 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   radius token, `--radius: 2px`, for fields, boxes, tags, photos, buttons and the header controls; `.btn` has no fill,
   a 2 px `--text` line (ghost 1 px, danger 1 px `--error`, disabled 1 px dashed `--muted`) and a label in capitals from
   CSS only; olive is on no button; `--accent-ink` is gone.
+- 2026-11-29: a slim admin bar ([0048](docs/decisions/0048-slim-admin-bar-writing-mode.md)): not sticky; plain-word
+  links (18 px, 600, 16 px apart, 44 px tap area, the current page underlined 2 px; one line at 320 px); the title hidden on phones; on every
+  `/admin/write` page no bar, only a muted "Admin" link back to `/admin` with an aria-hidden SVG arrow.
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
@@ -436,7 +439,8 @@ components, utilities`; every colour, size and space comes from `tokens.css`; no
   event names). Never put personal data in a URL: Workers Logs record URLs.
 - Worker output: text into pages only via `Parts`/HTMLRewriter `html: false`; admin markup only via the escaping
   `html` template. The admin scripts are served from `/admin/write.js` and `/admin/moderation.js` behind Access,
-  never from `/_assets/`; each admin page loads only its own. Background admin requests get JSON, always 200, never
+  never from `/_assets/`; each admin page loads only its own. The admin head (0048): `.admin-bar` on every page but
+  `/admin/write`, which has only `.admin-back` (one link to `/admin`); both are `<nav aria-label="Admin">`, neither sticky. Background admin requests get JSON, always 200, never
   HTML (0020).
 - Publisher pull requests auto-merge, so the step "Publisher pull requests change entry files only" in `ci.yml` is a
   security boundary: keep it inline in the Test job, keep `PUBLISHER` in `worker/src/github.ts` equal to its login, and
