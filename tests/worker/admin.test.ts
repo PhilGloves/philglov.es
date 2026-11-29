@@ -233,7 +233,7 @@ describe("moderation in the background (/admin/moderation.js, decision 0020)", (
     expect(card(approved)).toMatch(/value="approve" class="btn" hidden>/);
     expect(card(approved)).toMatch(/value="reject" class="btn btn--danger">/);
     expect(card(pending)).toMatch(/value="approve" class="btn">/);
-    expect(html).toContain('Reports <span data-count="reports">1</span>');
+    expect(html).toContain('Reports (<span data-count="reports">1</span>)');
   });
 
   test("/admin/moderation.js is served behind Access as JavaScript", async () => {

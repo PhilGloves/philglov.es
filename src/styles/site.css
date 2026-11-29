@@ -2091,7 +2091,8 @@
   }
 
   /* One slim row that scrolls away with the page (0048): plain words, the current page underlined, not only coloured.
-   * Counts without brackets, 16 px apart, no title on a phone: the row holds at 320 px with two-digit counts. */
+   * No title on a phone. One line at 390 px (the owner's phone); narrower, or with two-digit counts, the links may wrap
+   * onto a second row, each still 44 px tall (owner's choice). */
   .admin-bar {
     display: flex;
     align-items: center;
@@ -2109,7 +2110,7 @@
   .admin-nav ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--sp-16);
+    gap: 0 var(--sp-24);
     margin: 0;
     padding: 0;
     list-style: none;

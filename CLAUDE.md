@@ -266,7 +266,7 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   a 2 px `--text` line (ghost 1 px, danger 1 px `--error`, disabled 1 px dashed `--muted`) and a label in capitals from
   CSS only; olive is on no button; `--accent-ink` is gone.
 - 2026-11-29: a slim admin bar ([0048](docs/decisions/0048-slim-admin-bar-writing-mode.md)): not sticky; plain-word
-  links (600, counts without brackets, 16 px apart, 44 px tap area, the current page underlined 2 px; one line at 320 px); the title hidden on phones; on every
+  links (600, 24 px apart, 44 px tap area, the current page underlined 2 px; one line at 390 px, a clean wrap below); the title hidden on phones; on every
   `/admin/write` page no bar, only a muted "Admin" link back to `/admin` with an aria-hidden SVG arrow.
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
