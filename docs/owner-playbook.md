@@ -134,7 +134,7 @@ secret put` for preview). With a new form key, a form already open in someone's 
 7. **Dependabot merge App key, `MERGE_APP_PRIVATE_KEY`.** Urgent: whoever has it can merge any pull request whose
    Test is green and change workflow files on a branch.
    - Revoke: GitHub → Settings → Developer settings → **GitHub Apps** → `philglov-dependabot-merge` → **Edit** →
-     **Private keys** → the key → **Delete**. Dependabot pull requests then wait for you, as before 0048.
+     **Private keys** → the key → **Delete**. Dependabot pull requests then wait for you, as before 0049.
    - Create and paste: `docs/setup.md` step 10c, steps 4 and 6 (a new key into the Dependabot secret, file deleted).
    - Check: the next Dependabot patch or minor pull request shows "enabled auto-merge" (see "A Dependabot pull
      request").
@@ -149,7 +149,7 @@ step 7).
 
 Every week Dependabot opens pull requests that update a package (`Bump astro from 7.4.8 to 7.4.12`) or a GitHub
 Action. They get no preview. The guide's rule: merge only when Test is green; a major version gets its own pull
-request and a full QA run. Since decision 0048 (once `docs/setup.md` step 10c is done) an ordinary update merges by
+request and a full QA run. Since decision 0049 (once `docs/setup.md` step 10c is done) an ordinary update merges by
 itself when Test is green; you act only on the others.
 
 1. Read the title: `from A.B.C to X.Y.Z`. Only the last number changed, or the middle one: an ordinary update. The first

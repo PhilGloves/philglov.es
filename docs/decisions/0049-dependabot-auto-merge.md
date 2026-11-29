@@ -1,4 +1,4 @@
-# 0048 - Dependabot pull requests merge by themselves when Test is green
+# 0049 - Dependabot pull requests merge by themselves when Test is green
 
 Owner request, 2026-11-29. Builds on [0021](0021-publishing-goes-live.md) (auto-merge with a GitHub App) and
 [0030](0030-security-audit.md) (what a pull request's run may read).

@@ -343,7 +343,7 @@ pull request and says it has to be merged by hand.
 
 ### 10c. GitHub App for Dependabot auto-merge
 
-_Not done yet (decision 0048)._ Until it is, the workflow "Dependabot auto-merge" fails at its second job, a check that
+_Not done yet (decision 0049)._ Until it is, the workflow "Dependabot auto-merge" fails at its second job, a check that
 is not required, and Dependabot pull requests wait for you as before. It is a second App, separate from the publisher:
 the publisher must never get the Workflows permission (step 10).
 

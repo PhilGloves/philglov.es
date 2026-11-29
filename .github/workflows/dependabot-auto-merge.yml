@@ -1,4 +1,4 @@
-# Dependabot pull requests merge by themselves once Test is green (decision 0048): patch and minor updates of npm
+# Dependabot pull requests merge by themselves once Test is green (decision 0049): patch and minor updates of npm
 # packages and GitHub Actions. Majors, and updates of the two actions this file uses, wait for the owner.
 #
 # A merge made with GITHUB_TOKEN starts no workflow run, so main would neither test nor deploy it. Auto-merge is turned

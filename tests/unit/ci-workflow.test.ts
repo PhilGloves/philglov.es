@@ -45,7 +45,7 @@ test("no trigger runs a fork's code with this repository's secrets or write toke
   for (const w of workflows) {
     assert.doesNotMatch(w.text, /pull_request_target|workflow_run|issue_comment/, w.name);
     assert.match(w.text, /^permissions:\n {2}contents: read\n/m, `${w.name}: read-only token by default`);
-    // `permission-*` inputs narrow a GitHub App token (decision 0048), not GITHUB_TOKEN.
+    // `permission-*` inputs narrow a GitHub App token (decision 0049), not GITHUB_TOKEN.
     assert.doesNotMatch(
       w.text,
       /^\s*(?!permission-)[a-z-]+:\s*write\s*$/m,
@@ -104,7 +104,7 @@ test("the CV is left out of the dist artifact, and every deploy that uses the ar
   assert.equal(ci.match(/run: node scripts\/publish-cv\.ts/g)?.length, downloads.length);
 });
 
-// Decision 0048: Dependabot pull requests auto-merge with a GitHub App token, so the merge runs CI on main.
+// Decision 0049: Dependabot pull requests auto-merge with a GitHub App token, so the merge runs CI on main.
 test("Dependabot auto-merge: Dependabot only, no pull request code, the App key in one job, majors by hand", () => {
   const am = readFileSync(new URL("dependabot-auto-merge.yml", dir), "utf8");
   for (const guard of [

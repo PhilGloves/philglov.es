@@ -68,6 +68,23 @@ describe("with a valid Access token", () => {
     expect(html).toMatch(/<link rel="stylesheet" href="\/_assets\/[^"]+\.css"/);
   });
 
+  // Decision 0048: the slim bar on /admin; on /admin/write only a link back, in the same landmark.
+  test("/admin has the bar; every /admin/write page has only the link back to /admin", async () => {
+    const admin = await (await adminFetch("/admin")).text();
+    expect(admin).toContain('<div class="admin-bar">');
+    expect(admin).toMatch(/<a href="\/admin#comments"\s+aria-current="page">/);
+    expect(admin).not.toContain("admin-back");
+    const saved = await adminPost("/admin/write", { csrf: await csrf(), intent: "save", title: "T", body: "x" });
+    for (const address of ["/admin/write", saved.headers.get("Location") ?? ""]) {
+      const page = await (await adminFetch(address)).text();
+      expect(page, address).not.toContain("admin-bar");
+      expect(page, address).toMatch(
+        /<nav class="admin-back" aria-label="Admin">\s*<a href="\/admin"\s*><svg class="arr arr--left"[^>]*aria-hidden="true"/,
+      );
+      expect(page, address).toMatch(/<\/svg\s*>Admin<\/a\s*>/);
+    }
+  });
+
   // Security audit (decision 0030): an address the form accepts can carry ?cc=…&body=…, which a mail client reads as
   // extra recipients and text; and a report's page address is text the visitor chose.
   test("addresses a visitor typed become plain mailto: links and same-site links only", async () => {

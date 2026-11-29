@@ -1,4 +1,5 @@
-/** The admin page shell: site stylesheet, the admin bar, phone-first markup from /styleguide (Admin). */
+/** The admin page shell: site stylesheet, the admin bar (on /admin/write only a link back to /admin, 0048), phone-first
+ * markup from /styleguide (Admin). */
 import { adminHeaders } from "../headers.ts";
 import { html, Safe } from "../html.ts";
 import { manifest } from "../manifest.ts";
@@ -39,24 +40,34 @@ export async function adminPage(
         ${options.script ? html`<script src="/admin/${options.script}.js" defer></script>` : ""}
       </head>
       <body class="admin">
-        <div class="admin-bar">
-          <b>philglov.es admin</b>
-          <nav class="admin-nav" aria-label="Admin">
-            <ul>
-              ${nav(
-                "comments",
-                "/admin#comments",
-                counts ? html`Comments (<span data-count="comments">${counts.comments}</span>)` : "Comments",
-              )}
-              ${nav(
-                "reports",
-                "/admin#reports",
-                counts ? html`Reports (<span data-count="reports">${counts.reports}</span>)` : "Reports",
-              )}
-              ${nav("write", "/admin/write", "Write")}
-            </ul>
-          </nav>
-        </div>
+        ${
+          options.current === "write"
+            ? html`<nav class="admin-back" aria-label="Admin">
+              <a href="/admin"
+                ><svg class="arr arr--left" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+                  <path d="M1 7h17M12 1.5 18 7l-6 5.5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg
+                >Admin</a
+              >
+            </nav>`
+            : html`<div class="admin-bar">
+              <b>philglov.es admin</b>
+              <nav class="admin-nav" aria-label="Admin">
+                <ul>
+                  ${nav(
+                    "comments",
+                    "/admin#comments",
+                    counts ? html`Comments (<span data-count="comments">${counts.comments}</span>)` : "Comments",
+                  )}
+                  ${nav(
+                    "reports",
+                    "/admin#reports",
+                    counts ? html`Reports (<span data-count="reports">${counts.reports}</span>)` : "Reports",
+                  )}
+                  ${nav("write", "/admin/write", "Write")}
+                </ul>
+              </nav>
+            </div>`
+        }
         <main class="admin-main" id="main">${options.body}</main>
       </body>
     </html> `;
