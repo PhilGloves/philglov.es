@@ -283,3 +283,40 @@ test.describe("JavaScript off: plain posts", () => {
     expect(status(id)?.status).toBe("pending");
   });
 });
+
+// Decision 0048: one slim row that scrolls away; on /admin/write only a quiet link back.
+test("the bar is one line at 320 px with two-digit counts; /admin/write has only the link back", async ({ page }) => {
+  for (let i = 0; i < 12; i++) admin.comment({ name: `C${i}` });
+  for (let i = 0; i < 10; i++) admin.report();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(`${ADMIN}/admin`);
+  await expectCounts(page, 12, 10);
+  await expect(page.locator(".admin-bar b")).toBeHidden();
+  const bar = await page.locator(".admin-bar").evaluate((el) => getComputedStyle(el).position);
+  expect(bar).toBe("static");
+  const links = await page.locator(".admin-nav a").evaluateAll((as) =>
+    as.map((a) => {
+      const r = a.getBoundingClientRect();
+      const s = getComputedStyle(a);
+      return { top: r.top, right: r.right, height: r.height, border: s.borderTopWidth, line: s.textDecorationLine };
+    }),
+  );
+  expect(new Set(links.map((l) => l.top)).size, "one line").toBe(1);
+  expect(Math.max(...links.map((l) => l.right))).toBeLessThanOrEqual(320);
+  for (const l of links) {
+    expect(l.height).toBeGreaterThanOrEqual(44);
+    expect(l.border).toBe("0px");
+  }
+  expect(links[0]?.line, "the current page is underlined").toBe("underline");
+  expect(links[1]?.line).toBe("none");
+
+  await page.setViewportSize({ width: 768, height: 700 });
+  await expect(page.locator(".admin-bar b")).toBeVisible();
+
+  await page.goto(`${ADMIN}/admin/write`);
+  await expect(page.locator(".admin-bar")).toHaveCount(0);
+  const back = page.getByRole("navigation", { name: "Admin" }).getByRole("link");
+  await expect(back).toHaveAccessibleName("Admin");
+  await expect(back).toHaveAttribute("href", "/admin");
+  expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
