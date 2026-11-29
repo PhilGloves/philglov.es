@@ -265,6 +265,11 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   radius token, `--radius: 2px`, for fields, boxes, tags, photos, buttons and the header controls; `.btn` has no fill,
   a 2 px `--text` line (ghost 1 px, danger 1 px `--error`, disabled 1 px dashed `--muted`) and a label in capitals from
   CSS only; olive is on no button; `--accent-ink` is gone.
+- 2026-11-29: Dependabot pull requests merge by themselves ([0048](docs/decisions/0048-dependabot-auto-merge.md)):
+  `.github/workflows/dependabot-auto-merge.yml` turns on auto-merge for patch and minor npm and GitHub Actions updates
+  with a token of a second GitHub App, `philglov-dependabot-merge` (Contents, Pull requests, Workflows), so the merge
+  runs CI on `main` (a `GITHUB_TOKEN` merge would not). Majors and updates of its two actions stay manual. Needs the
+  owner's `docs/setup.md` step 10c (the App, Dependabot secrets `MERGE_APP_CLIENT_ID`, `MERGE_APP_PRIVATE_KEY`).
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
@@ -366,6 +371,11 @@ python scripts/build-watermark.py  redraw the watermark outlines from the font (
 - Never deploy without `--env`. Top-level wrangler config is local-only.
 - `pnpm-workspace.yaml` keeps `minimumReleaseAge: 1440`; never add release-age exclusions to force a fresh version.
 - GitHub Actions pinned to commit SHAs; Dependabot bumps them.
+- Dependabot auto-merge (0048): `dependabot-auto-merge.yml` stays on `pull_request` (Dependabot secrets, read-only
+  `GITHUB_TOKEN`), never checks out or runs the pull request's code, runs only for author `dependabot[bot]` with id
+  49699333, actor `dependabot[bot]` and a head branch of this repository; the App key is read only by the job that runs
+  `create-github-app-token` and `gh pr merge`; majors and updates of its own two actions are never auto-merged. Never
+  give that App's key to another job, and never give the publisher App Workflows (`tests/unit/ci-workflow.test.ts`).
 - Styling: one stylesheet `src/styles/site.css` (≤ 20 KB compressed) with layers `reset, tokens, base, layout,
 components, utilities`; every colour, size and space comes from `tokens.css`; no `!important`, no ID selectors, no
   raw colours, logical properties only, container queries for layout (rules at the top of the file; enforced by

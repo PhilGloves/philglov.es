@@ -341,6 +341,41 @@ Settings → General → Pull Requests → tick **Allow auto-merge**. The App tu
 ruleset "Protect main" decides when the merge happens (the `Test` check). Without the setting, Publish still opens the
 pull request and says it has to be merged by hand.
 
+### 10c. GitHub App for Dependabot auto-merge
+
+_Not done yet (decision 0048)._ Until it is, the workflow "Dependabot auto-merge" fails at its second job, a check that
+is not required, and Dependabot pull requests wait for you as before. It is a second App, separate from the publisher:
+the publisher must never get the Workflows permission (step 10).
+
+1. GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App**. Name: `philglov-dependabot-merge`.
+   Homepage: the repository URL. Webhook: untick **Active**.
+2. Repository permissions: **Contents: Read and write**, **Pull requests: Read and write**, **Workflows: Read and
+   write**, Metadata: Read (automatic). Nothing else, no account permissions. "Where can this app be installed":
+   **Only on this account**. **Create GitHub App**.
+3. On the App's General page, copy the **Client ID** (it starts with `Iv`). Then **Install App** → your account →
+   **Only select repositories** → `philglov.es` → **Install**.
+4. Back on the App's General page, at the bottom: **Private keys** → **Generate a private key**. The browser downloads
+   one `.private-key.pem` file into Downloads. No conversion is needed.
+5. The repository → Settings → Secrets and variables → **Dependabot** → **New repository secret**: name
+   `MERGE_APP_CLIENT_ID`, value the Client ID from step 3. (Dependabot runs read only Dependabot secrets.)
+6. The key, straight from the file into the second Dependabot secret, then the file deleted. In Git Bash, inside the
+   repository folder (`gh` signed in as you); the first command takes the newest key file in Downloads:
+
+```bash
+key="$(ls -t ~/Downloads/*.private-key.pem | head -n 1)"; echo "Storing $key"
+```
+
+```bash
+gh secret set MERGE_APP_PRIVATE_KEY --app dependabot < "$key"
+```
+
+```bash
+rm "$key"
+```
+
+7. Check: Settings → Secrets and variables → **Dependabot** lists `MERGE_APP_CLIENT_ID` and `MERGE_APP_PRIVATE_KEY`
+   next to the R2 secrets. "Allow auto-merge" (step 10b) is already on; the ruleset "Protect main" needs no change.
+
 ---
 
 ## Part 2 — At launch: domain and production

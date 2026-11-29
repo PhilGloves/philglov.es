@@ -1,5 +1,7 @@
-# Weekly updates; merge only when CI is green. Astro majors get their own PR
-# and a full QA run (docs/guide.md, "Keeping the site maintainable").
+# Weekly updates; merge only when CI is green. Patch and minor updates merge by
+# themselves once Test is green (dependabot-auto-merge.yml, decision 0048).
+# Astro majors get their own PR and a full QA run (docs/guide.md, "Keeping the
+# site maintainable").
 version: 2
 updates:
   - package-ecosystem: npm
