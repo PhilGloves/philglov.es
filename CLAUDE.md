@@ -273,6 +273,11 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   with a token of a second GitHub App, `philglov-dependabot-merge` (Contents, Pull requests, Workflows), so the merge
   runs CI on `main` (a `GITHUB_TOKEN` merge would not). Majors and updates of its two actions stay manual. Needs the
   owner's `docs/setup.md` step 10c (the App, Dependabot secrets `MERGE_APP_CLIENT_ID`, `MERGE_APP_PRIVATE_KEY`).
+- 2026-11-30: four rough edges of `FINAL-REVIEW.md` item 16 ([0050](docs/decisions/0050-rough-edges-16.md)): a
+  refused pull request is tested to delete its branch and show GitHub's answer; the cheat sheet's toggle has a 44 px
+  tap area; **the content check fails on an empty About text or an empty portrait alt text**, either language; the
+  photo copy decodes every XML entity in R2's list and says "1 original". The `www` redirect exists (proxied record and
+  a Cloudflare redirect rule, checked 2026-11-29).
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map

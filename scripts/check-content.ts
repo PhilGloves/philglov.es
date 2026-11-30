@@ -1,5 +1,6 @@
 /** Fails the build when the Markdown content breaks a cross-file rule (scripts/lib/content-check.ts). */
 import { readdirSync, readFileSync } from "node:fs";
+import site from "../src/data/site.json" with { type: "json" };
 import { checkContent, type ContentFile } from "./lib/content-check.ts";
 import { collectionDir, folders } from "./lib/content-root.ts";
 
@@ -16,7 +17,7 @@ for (const collection of ["journal", "pages"] as const) {
     }
   }
 }
-const problems = checkContent(files);
+const problems = checkContent(files, site.portrait);
 if (problems.length) {
   console.error(
     `Content check failed:\n${problems.map((p) => `  - ${p.replace(/^(journal|pages)\//, (_, c: "journal" | "pages") => `${folders[c]}/`)}`).join("\n")}`,

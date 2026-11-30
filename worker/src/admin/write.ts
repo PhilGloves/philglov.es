@@ -263,7 +263,7 @@ function photoItem(id: string, photo?: PhotoRef, hint?: PhotoRef, hintLang?: Lan
 const LINE_HINT = "Enter: new line. Empty line: new paragraph.";
 const LINK_HINT = html`Link: <code>[words](https://address)</code>`;
 
-const CHEAT_SHEET = html`<details>
+const CHEAT_SHEET = html`<details class="cheat">
   <summary>Markdown cheat sheet</summary>
   <ul class="fine">
     <li>${LINE_HINT}</li>

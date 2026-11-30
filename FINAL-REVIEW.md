@@ -97,7 +97,8 @@ the fix pull request with a test that failed before the fix.
     second reviewer read: since commit `7e9fdff` a copy typed against an older version is not put back, only shown
     under the form to copy from. **You:** nothing; editing an entry in one place at a time still saves the retyping.
 13. **Medium: `www.philglov.es` does not exist** (T4-05). The Worker answers the bare domain only. Your choice: a
-    redirect (runbook step 6) or none.
+    redirect (runbook step 6) or none. **The redirect exists:** a proxied record and a Cloudflare redirect rule,
+    checked on 29 November 2026.
 14. **Medium: two typed hyphens become a dash, and straight quotes curly ones, in Markdown** (T1B-02, T2-06). Today
     no page has one. Your entries are exempt from the no-long-dash rule, so this is only a surprise. Options: (a)
     leave it; (b) switch the conversion off, which also loses curly quotes and the ellipsis; (c) keep quotes but not
@@ -116,6 +117,13 @@ the fix pull request with a test that failed before the fix.
     The playbook does not mention the build's schema error (`data does not match collection schema`) (T6-01).
     After `pnpm build:fixtures`, a local `pnpm lint` flags `tests/fixtures/.originals/meta.json` (seen once, not
     reproduced, not fixed; GitHub lints before building, so it is never red there).
+    **Settled** (2026-11-30, [decision 0050](docs/decisions/0050-rough-edges-16.md)): four of these. The failed
+    publish: since decision 0040 the branch is deleted when anything after it fails, and GitHub's own answer is what
+    the page shows; a worker test now has GitHub refuse the pull request itself, with the delete working and failing.
+    The cheat sheet's toggle has a 44 px tap area and looks as before. The content check stops the build on an empty
+    About text or an empty portrait alt text, in either language, naming the file and the field. The photo copy says
+    "1 original", and a name with `<` or `>` is read as R2 wrote it, so a copied photo is no longer listed as "not
+    copied". The other points of this item are open.
 17. **Notes, your call.** Lighthouse never measures your real pages: it fails on this Windows laptop (the known Q17)
     and on GitHub it measures the test site; the real pages share its templates and were measured by hand (T3-02).
     About's first visit on a phone is 218 KB: above the 180 KB for a text page, below the 400 KB for a page with a

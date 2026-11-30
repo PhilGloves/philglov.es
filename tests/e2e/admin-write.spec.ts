@@ -87,6 +87,8 @@ test("two lines under the text box say how to start a new line and write a link,
   expect(toggle.y).toBeGreaterThanOrEqual(second.y + second.height);
   expect(first.height).toBeLessThan(30);
   expect(second.height).toBeLessThan(30);
+  // The toggle's tap area is 44 px tall on a phone (FINAL-REVIEW 16), the words still one line under the hints.
+  expect(toggle.height).toBeGreaterThanOrEqual(44);
   // A screen reader hears them with the text box, first. (What follows is the field's error slot, as on every field.)
   await expect(page.locator("#w-body")).toHaveAccessibleDescription(
     /^Enter: new line\. Empty line: new paragraph\. Link: \[words\]\(https:\/\/address\)/,

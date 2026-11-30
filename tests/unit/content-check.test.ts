@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { checkContent, imagesWithoutAlt, type ContentFile } from "../../scripts/lib/content-check.ts";
 import { newEntry } from "../../scripts/lib/new-entry.ts";
+import { fixturePages } from "../fixtures/content.ts";
 import { labelText } from "../../src/lib/language-label.ts";
 
 const file = (path: string, lang: string, originalLang: string, body = "Text."): ContentFile => ({
@@ -95,4 +97,35 @@ test("a created pair passes the check", () => {
     { path: "journal/en/alps.md", text: en },
   ];
   assert.deepEqual(checkContent(files), []);
+});
+
+// FINAL-REVIEW 16 (T1-02): an emptied About text or portrait alt text is valid YAML and Markdown; the check stops it.
+const about = (lang: "en" | "it"): ContentFile => ({
+  path: `pages/${lang}/about.md`,
+  text: readFileSync(new URL(`${lang}/about.md`, fixturePages), "utf8"),
+});
+const portrait = { file: "portrait/stand-in.jpg", alt: { en: "A person by a lighthouse", it: "Una persona" } };
+
+test("the fixtures' About pages and a portrait with both alt texts pass", () =>
+  assert.deepEqual(checkContent([about("en"), about("it")], portrait), []));
+
+test("an emptied About text fails, naming the file and the field, in either language", () => {
+  for (const lang of ["en", "it"] as const) {
+    const { text } = about(lang);
+    const emptied = { ...about(lang), text: text.slice(0, text.indexOf("---", 3) + 3) + "\n\n  \n" };
+    const twin = about(lang === "en" ? "it" : "en");
+    assert.deepEqual(checkContent([emptied, twin]), [
+      `pages/${lang}/about.md: the About text (the body, under the front matter) is empty`,
+    ]);
+  }
+});
+
+test("an emptied or missing portrait alt text fails, naming site.json and the field", () => {
+  assert.deepEqual(checkContent([], { ...portrait, alt: { en: " ", it: portrait.alt.it } }), [
+    "src/data/site.json: portrait.alt.en is empty (write it in English)",
+  ]);
+  assert.deepEqual(checkContent([], { ...portrait, alt: { en: portrait.alt.en } }), [
+    "src/data/site.json: portrait.alt.it is empty (write it in Italian)",
+  ]);
+  assert.deepEqual(checkContent([], {}), []); // no portrait yet: nothing to describe
 });

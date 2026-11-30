@@ -54,7 +54,8 @@ const from = config(FROM, value("R2_FROM_ACCESS_KEY_ID"), value("R2_FROM_SECRET_
 const to = config(TO, value("R2_TO_ACCESS_KEY_ID"), value("R2_TO_SECRET_ACCESS_KEY"));
 
 const keys = contentKeys(new URL("../src/content/", import.meta.url));
-console.log(`copy-originals: the content uses ${keys.length} originals; copying from ${FROM} to ${TO}.`);
+const originals = (n: number): string => `${n} original${n === 1 ? "" : "s"}`;
+console.log(`copy-originals: the content uses ${originals(keys.length)}; copying from ${FROM} to ${TO}.`);
 const report = await copyOriginals(keys, from, to, (line) => console.log(`  ${line}`));
 
 const list = (title: string, items: string[]) => {
@@ -75,4 +76,6 @@ if (problems) {
   );
   process.exit(1);
 }
-console.log(`copy-originals: all ${keys.length} originals the content uses are in ${TO}.`);
+console.log(
+  `copy-originals: ${keys.length === 1 ? "the 1 original the content uses is" : `all ${originals(keys.length)} the content uses are`} in ${TO}.`,
+);
