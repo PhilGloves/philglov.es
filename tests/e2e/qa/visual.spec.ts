@@ -65,22 +65,39 @@ async function fitViewportToPage(page: Page, width: number): Promise<void> {
   }
 }
 
+/**
+ * The test forces the real italic (decision 0051). The italic face is `font-display: optional` and not preloaded, so
+ * Chromium draws it only if the file is at hand at the first paint; one that arrives later is never swapped in, and
+ * no wait can bring it back. Whether it was at hand was a race (a busy machine drew it, an idle one drew the upright
+ * fallback), so the baselines held both. Here every `optional` face of the stylesheet is added again from script once
+ * the page has loaded: a face added that way is drawn as soon as it loads, so every screenshot shows the italic a
+ * returning visitor sees from the cache, whatever the timing.
+ */
+async function drawOptionalFaces(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    for (const sheet of document.styleSheets)
+      for (const rule of sheet.cssRules) {
+        if (!(rule instanceof CSSFontFaceRule) || rule.style.getPropertyValue("font-display") !== "optional") continue;
+        const style = rule.style;
+        const src = /url\("?([^")]+)/.exec(style.getPropertyValue("src"))?.[1];
+        if (src === undefined) throw new Error(`no url() in an optional @font-face: ${style.cssText}`);
+        const file = await (await fetch(new URL(src, sheet.href ?? location.href))).arrayBuffer();
+        const face = new FontFace(style.getPropertyValue("font-family").replace(/"/g, ""), file, {
+          style: style.getPropertyValue("font-style"),
+          weight: style.getPropertyValue("font-weight"),
+        });
+        document.fonts.add(await face.load());
+      }
+    await document.fonts.ready;
+  });
+}
+
 for (const [name, path] of PAGES) {
   for (const theme of ["light", "dark"] as const) {
     test(`${name} (${theme}) at 1440, 1024, 768 and 390 px looks as the baseline`, async ({ page, baseURL }) => {
       test.setTimeout(90_000);
       const seen = watch(page, baseURL ?? "", path === "/no-such-page" ? path : undefined);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      // The italic face is `font-display: optional` (decision 0025) and not preloaded: a first visit that does not
-      // have the file within the first ~100 ms never shows it, so the same page drew upright "italics" or real ones
-      // depending on how busy the machine was (one baseline had the one, a later run the other). Every screenshot here
-      // is of a returning visitor: the faces are loaded once first, and the browser then has them for the first paint.
-      await page.goto(path);
-      await page.evaluate(() =>
-        Promise.allSettled([...document.fonts].map((face) => face.load())).then(() => undefined),
-      );
-      await loadEveryImage(page); // nothing of the warm-up visit is still in flight when the page is left
-      expect(await settle(page, seen)).toEqual([]);
       for (const width of [1440, 1024, 768, 390]) {
         // Why this test used to fail now and then with `requestfailed ... net::ERR_ABORTED` on an image (also on an
         // unchanged main): changing the width of a page that is still showing makes `<picture>` pick another source, so
@@ -90,6 +107,7 @@ for (const [name, path] of PAGES) {
         await page.goto("about:blank");
         await page.setViewportSize({ width, height: 900 });
         await page.goto(path);
+        await drawOptionalFaces(page);
         await loadEveryImage(page);
         await fitViewportToPage(page, width);
         expect(await settle(page, seen)).toEqual([]);
