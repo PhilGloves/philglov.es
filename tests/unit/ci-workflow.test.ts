@@ -129,3 +129,21 @@ test("Dependabot auto-merge: Dependabot only, no pull request code, the App key 
     assert.ok(merge.includes(`!contains(github.event.pull_request.body, '${own}')`), own);
   assert.match(merge, /run: gh pr merge --auto --merge "\$PR_URL"\n/);
 });
+
+// Decision 0052: the visual suite is part of Test in the full scope only, exact, and its baselines are made by hand.
+test("the visual suite runs in the full scope, exactly, and the baseline workflow never commits", () => {
+  assert.match(
+    ci,
+    /- name: Visual suite \(exact pixels\)\n +id: visual\n +if: steps\.scope\.outputs\.scope == 'full'\n +run: pnpm test:visual\n/,
+  );
+  assert.match(
+    ci,
+    /if: \$\{\{ failure\(\) && steps\.visual\.outcome == 'failure' \}\}\n.*\n +with:\n +name: visual-diffs\n/,
+  );
+  const spec = readFileSync(new URL("../e2e/qa/visual.spec.ts", import.meta.url), "utf8");
+  assert.match(spec, /threshold: 0,\n +maxDiffPixels: 0,\n/, "no tolerance in the comparison");
+  const base = readFileSync(new URL("visual-baselines.yml", dir), "utf8");
+  assert.match(base, /^on:\n {2}workflow_dispatch:\n\n/m, "started by hand only");
+  assert.doesNotMatch(base, /git (commit|push)|secrets\./, "no commit, no push, no secret");
+  assert.equal(/runs-on: (\S+)/.exec(base)?.[1], /runs-on: (\S+)/.exec(ci)?.[1], "the same image as the Test job");
+});

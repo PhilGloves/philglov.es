@@ -1,5 +1,5 @@
 # One workflow for pull requests and main. Order (docs/guide.md, Lead prompt 5; decision 0033):
-#   lint → typecheck → test build (fixtures) → unit → Worker → e2e → Lighthouse → site build → smoke test → deploy
+#   lint → typecheck → test build (fixtures) → unit → Worker → e2e → visual → Lighthouse → site build → smoke test → deploy
 # There is no translation step: both languages are written by hand.
 # One required check, "Test": a change that only touches journal entries runs its fast scope; the rest runs everything.
 # Deploy jobs are switched on with repository variables once docs/setup.md
@@ -88,7 +88,7 @@ jobs:
           if [ "$scope" = content ]; then
             echo "Scope: entries only, so the fast scope (lint; the site's build with its content check, html-validate, photo rights and smoke test)." | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo "Scope: full (typecheck; on the fixtures: unit, Worker, QA matrix, Firefox and WebKit, Lighthouse, production-mode checks, the empty site; then the site's build and smoke test)." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Scope: full (typecheck; on the fixtures: unit, Worker, QA matrix, visual, Firefox and WebKit, Lighthouse, production-mode checks, the empty site; then the site's build and smoke test)." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -146,6 +146,22 @@ jobs:
       - name: End-to-end tests, core and the QA matrix (Chromium, JavaScript on and off)
         if: steps.scope.outputs.scope == 'full'
         run: pnpm test:e2e
+      # Full-page screenshots, exact pixels, against the Linux baselines in tests/e2e/__screenshots__/visual-linux/,
+      # made on this same image by the workflow "Update visual baselines" (decision 0052). Never a tolerance: a page
+      # that differs is a change to look at. On a failure the expected, actual and diff images are the artifact
+      # "visual-diffs" (docs/owner-playbook.md "The visual check is red").
+      - name: Visual suite (exact pixels)
+        id: visual
+        if: steps.scope.outputs.scope == 'full'
+        run: pnpm test:visual
+      - name: Upload the visual diff images
+        if: ${{ failure() && steps.visual.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-diffs
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Install Firefox and WebKit
         if: steps.scope.outputs.scope == 'full'
         run: pnpm exec playwright install --with-deps firefox webkit
