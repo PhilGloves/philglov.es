@@ -97,6 +97,13 @@ export function assetHeaderLines(env: string): string[] {
   return ["! X-Robots-Tag", "X-Robots-Tag: noindex, noai, noimageai"];
 }
 
+/**
+ * Cache-Control of each font file in /_assets/fonts/ (decision 0051). Cloudflare's default (max-age=0,
+ * must-revalidate) made every page view ask for the italic again, and a `font-display: optional` face that is not at
+ * hand at the first paint is never drawn. The names carry no version, so a changed font file gets a new file name.
+ */
+export const FONT_CACHE = "public, max-age=31536000, immutable";
+
 /** The folder of the large versions a click on a photograph opens (decision 0043); scripts/postbuild.ts moves them. */
 export const LARGE_DIR = "/_assets/large/";
 

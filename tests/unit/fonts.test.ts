@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { brotliDecompressSync } from "node:zlib";
+import { createHash } from "node:crypto";
 
 const dir = new URL("../../public/_assets/fonts/", import.meta.url);
 const files = readdirSync(dir)
@@ -72,6 +73,23 @@ test("two font files, 80 KB in total (brief rule 8)", () => {
   assert.deepEqual(files, ["crimson-pro-italic.woff2", "crimson-pro.woff2"]);
   const total = files.reduce((sum, f) => sum + readFileSync(new URL(f, dir)).length, 0);
   assert.ok(total <= 80 * 1024, `${total} bytes`);
+});
+
+// Browsers keep a font file for a year without asking again (FONT_CACHE, 0051), so a file under an old name must never
+// change: a returning visitor would keep the old one. A changed font gets a new file name and its hash here.
+const PINNED: Record<string, string> = {
+  "crimson-pro.woff2": "23cb2441781868933f8816aef377718da2df48a97a40ec58e1b2415a9efc7f3a",
+  "crimson-pro-italic.woff2": "0e64bcf94664beb5d3a478b52e82581ab0fbeb53a7a2556b32b1e27b4448ffc5",
+};
+test("a font file never changes under its name: a changed font gets a new file name (0051)", () => {
+  for (const f of files)
+    assert.equal(
+      createHash("sha256")
+        .update(readFileSync(new URL(f, dir)))
+        .digest("hex"),
+      PINNED[f],
+      `${f} changed or is new: give a changed font a new file name (CLAUDE.md, 0051) and pin its hash here`,
+    );
 });
 
 test("the family has its OFL.txt next to it", () => {

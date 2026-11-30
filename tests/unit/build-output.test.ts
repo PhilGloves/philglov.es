@@ -257,6 +257,17 @@ test(
   },
 );
 
+test("dist/_headers: both font files are cached for a year, immutable (0051)", { skip }, () => {
+  const headers = readFileSync(new URL("_headers", dist), "utf8");
+  const fonts = readdirSync(new URL("_assets/fonts/", dist)).filter((f) => f.endsWith(".woff2"));
+  assert.deepEqual(fonts.sort(), ["crimson-pro-italic.woff2", "crimson-pro.woff2"]);
+  for (const font of fonts)
+    assert.ok(
+      headers.includes(`\n/_assets/fonts/${font}\n  Cache-Control: public, max-age=31536000, immutable\n`),
+      `no year-long Cache-Control for ${font}`,
+    );
+});
+
 // SO-10 (fixed in fix round 2): "1 file, ≤ 20 KB compressed" is a budget on the number of stylesheets too. The generated
 // photo colours (src/styles/photo-colours.generated.css) used to come out as a second file; they are bundled now.
 test("every public page links exactly one stylesheet, and the whole site has one", { skip }, () => {

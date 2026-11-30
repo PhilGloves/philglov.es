@@ -278,6 +278,12 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   tap area; **the content check fails on an empty About text or an empty portrait alt text**, either language; the
   photo copy decodes every XML entity in R2's list and says "1 original". The `www` redirect exists (proxied record and
   a Cloudflare redirect rule, checked 2026-11-29).
+- 2026-11-30: fonts cached for a year; the visual suite forces the italic ([0051](docs/decisions/0051-fonts-cached-a-year-visual-italic-forced.md)):
+  the font files had `max-age=0`, so the `optional` italic was almost never at hand at the first paint, on the live
+  site too, and the visual baselines held both looks. Now a first visit usually shows the fallback italic, later page
+  views the real one. `visual.spec.ts` re-adds every `optional` face after load (`drawOptionalFaces`), so every
+  screenshot has the real italic; a visual test must never rely on the italic arriving in time. Not in CI (0051 says
+  what it would take).
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
@@ -394,7 +400,9 @@ components, utilities`; every colour, size and space comes from `tokens.css`; no
 - Typography: one family, Crimson Pro (`--font`), weight 300 only at 28 px and larger, 400 for text and interface, 600
   for emphasis; code uses the system monospace (`--font-code`); no other web font. Rebuild fonts only with
   `scripts/build-fonts.py` (pinned commit); keep `crimson-pro-OFL.txt` next to the fonts; rename a family if its
-  licence reserves the name (`tests/unit/fonts.test.ts`, 0015). The font has no arrows: use `<Arrows text=…>` /
+  licence reserves the name (`tests/unit/fonts.test.ts`, 0015). The two font files are cached for a year, immutable
+  (`FONT_CACHE`, one `dist/_headers` rule per `.woff2`, 0051): **a changed font file gets a new file name**, never new
+  bytes under an old one (`fonts.test.ts` pins each file's hash to its name). The font has no arrows: use `<Arrows text=…>` /
   `<Arrow>` (inline SVG) and never type an arrow character in a template.
 - Pages: the form field names and Worker slots are a contract (0016, 0018); keep them. The only inline JS is the theme
   script; the only public script file is `src/scripts/forms.ts` (`vite.build.assetsInlineLimit: 0` keeps it external).

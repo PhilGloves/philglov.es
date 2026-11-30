@@ -72,8 +72,12 @@ sentence, the same space before the content.
 - **Italic font: `font-display: optional`** (was `swap`). With the role line gone, more of the Home photograph is in the
   first screen, and the late swap to Crimson Pro Italic, which is narrower than the fallback's oblique, took a line out of
   the statement and moved the photograph 41 px: Lighthouse CLS 0.10 on Home against the budget of 0.05. With `optional`
-  the page keeps the fallback italic when the file is late (the italic is not preloaded) and the next page view has the real
-  one from the cache. Home's CLS is 0.0006 after the change (throttled mobile run). The upright font is still `swap`.
+  the browser draws the italic only if the file is at hand at the first paint, and never swaps it in later. _Corrected by
+  [0051](0051-fonts-cached-a-year-visual-italic-forced.md): this record said the next page view has the real italic from
+  the cache. It did not: the font files were served `max-age=0, must-revalidate`, so every page view asked for the file
+  again and almost always painted the fallback first. Since 0051 the font files are cached for a year: a first visit
+  usually shows the fallback italic, later page views the real italic from the cache._ Home's CLS is 0.0006 after the
+  change (throttled mobile run). The upright font is still `swap`.
 - **Italic preloaded on Home only** (owner decision, same day). Home's italic words are above the fold, and without a preload the
   file is requested only after the stylesheet arrives, so a first visit often showed the fallback italic. With the preload
   and `optional` Chrome waits briefly for the file and never re-lays out. `BaseLayout` takes `preloadItalic`; only `HomeView`
