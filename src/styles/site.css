@@ -1470,11 +1470,13 @@
     margin-block-start: 1.1em;
   }
 
-  /* a photograph in an entry: Astro's responsive Markdown image (data-astro-image), never wider than the column */
+  /* a photograph in an entry: Astro's responsive Markdown image (data-astro-image), never wider than the column, with
+   * the one corner (0047) */
   .prose img {
     display: block;
     max-inline-size: 100%;
     block-size: auto;
+    border-radius: var(--radius);
   }
 
   .prose h2,
@@ -1617,6 +1619,11 @@
     padding-inline: var(--gutter);
   }
 
+  /* square where it meets the screen edge: a corner there reads as a notch */
+  .fig .frame {
+    border-radius: 0;
+  }
+
   @container page (width > 40rem) {
     .prose {
       font-size: var(--fs-22);
@@ -1628,6 +1635,10 @@
 
     .fig .cap {
       padding-inline: 0;
+    }
+
+    .fig .frame {
+      border-radius: var(--radius);
     }
 
     .fig .frame--fig {

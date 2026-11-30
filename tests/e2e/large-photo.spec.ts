@@ -57,3 +57,22 @@ test("the home page and a series page link no photograph to a large version", as
     await expect(page.locator("a.large"), path).toHaveCount(0);
   }
 });
+
+// A photo in an entry has the one corner (0047), in both themes, on a phone and on a desktop. Read from the computed
+// style, because the visual baselines cannot see a 2 px corner (it is lost in the anti-aliasing).
+test("a photo in an entry has the 2 px corner, and its link to the large version stays around it", async ({ page }) => {
+  for (const path of ["/foto", "/it/provafoto"])
+    for (const colorScheme of ["light", "dark"] as const)
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme });
+        await page.goto(path);
+        const at = `${path}, ${colorScheme}, ${width} px`;
+        const img = page.locator(".prose img").first();
+        expect(await img.evaluate((i) => getComputedStyle(i).borderRadius), at).toBe("2px");
+        const link = page.locator(".prose a.large");
+        if ((await link.count()) === 0) continue;
+        const [a, i] = [await link.boundingBox(), await img.boundingBox()];
+        expect(a && i && i.x >= a.x && i.x + i.width <= a.x + a.width && i.height <= a.height, at).toBe(true);
+      }
+});
