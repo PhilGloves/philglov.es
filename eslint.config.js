@@ -15,6 +15,10 @@ export default tseslint.config(
       "playwright-report/",
       // Claude Code: local settings and other sessions' worktrees, with their own copies of the repo.
       ".claude/",
+      // A design tool's local output in the owner's checkout (never committed).
+      ".impeccable/",
+      "DESIGN.md",
+      "PRODUCT.md",
     ],
   },
   ...tseslint.configs.strict,

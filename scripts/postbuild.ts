@@ -15,7 +15,7 @@
  * 2. Writes dist/_headers, which Cloudflare applies to the files served without
  *    the Worker (/_assets/*, robots.txt, feeds, …). The headers come from the
  *    same module the Worker uses. /_assets/* adds X-Robots-Tag: noai, noimageai
- *    (with noindex outside production, assetHeaderLines).
+ *    (with noindex outside production, assetHeaderLines). Each font file is cached for a year (FONT_CACHE, 0051).
  * 3. Writes dist/favicon.ico from the site icon (src/assets/brand/favicon-32.png): crawlers and feed readers ask for it
  *    at the root, whatever the pages declare (BUG-8). The Worker never runs for it (wrangler.jsonc).
  * 4. Moves the content manifest to dist/_assets/entries.json for the Worker
@@ -26,7 +26,16 @@
  * SITE_ENV=production only in the production deploy; anything else (the
  * default) adds X-Robots-Tag: noindex, so a stray build is never indexable.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { filesUnder } from "./lib/files.ts";
 import { pngToIco } from "./lib/ico.ts";
 import { originalsPath } from "./lib/content-root.ts";
@@ -37,6 +46,7 @@ import {
   baseHeaders,
   CV_PDF,
   cvHeaderRules,
+  FONT_CACHE,
   LARGE_DIR,
   largeHeaderLines,
 } from "../worker/src/headers.ts";
@@ -117,6 +127,8 @@ lines.push("", "/_assets/*");
 for (const line of assetHeaderLines(env)) lines.push(`  ${line}`);
 lines.push("", `${LARGE_DIR}*`);
 for (const line of largeHeaderLines()) lines.push(`  ${line}`);
+for (const font of readdirSync(new URL("_assets/fonts/", dist)).filter((f) => f.endsWith(".woff2")))
+  lines.push("", `/_assets/fonts/${font}`, `  Cache-Control: ${FONT_CACHE}`);
 if (cv) for (const [path, rules] of cvHeaderRules()) lines.push("", path, ...rules.map((line) => `  ${line}`));
 
 writeFileSync(new URL("_headers", dist), `${lines.join("\n")}\n`);

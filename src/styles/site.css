@@ -70,7 +70,8 @@
   font-style: italic;
   /* Not swap: the italic is not preloaded and the fallbacks below are matched to the upright face only, so a late swap
    * reflows the line the italic words sit in (the Home statement lost a line: CLS 0.10, budget 0.05). With optional
-   * the page keeps the fallback italic if the file is late; the next page view has it from the cache. */
+   * the browser draws the italic only if the file is at hand at the first paint, never later: a first visit usually
+   * shows the fallback, a later page view the real italic from the cache, which keeps it a year (FONT_CACHE, 0051). */
   font-display: optional;
 }
 
