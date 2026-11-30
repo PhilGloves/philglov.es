@@ -377,6 +377,8 @@ python scripts/build-watermark.py  redraw the watermark outlines from the font (
   `style` attributes (html-validate `no-inline-style`), no client framework or hydration.
 - Headers come from `worker/src/headers.ts` for both Worker and `dist/_headers`. Non-production is always noindex.
 - Never deploy without `--env`. Top-level wrangler config is local-only.
+- `.impeccable/`, `DESIGN.md` and `PRODUCT.md` at the root are a design tool's local output in the owner's checkout:
+  local only, never committed, ignored by git, Prettier and ESLint.
 - `pnpm-workspace.yaml` keeps `minimumReleaseAge: 1440`; never add release-age exclusions to force a fresh version.
 - GitHub Actions pinned to commit SHAs; Dependabot bumps them.
 - Dependabot auto-merge (0049): `dependabot-auto-merge.yml` stays on `pull_request` (Dependabot secrets, read-only
