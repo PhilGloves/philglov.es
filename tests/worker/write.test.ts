@@ -516,6 +516,21 @@ describe("Publish goes live by itself", () => {
     expect(html).toContain('href="https://github.com/test/repo/pull/99"');
   });
 
+  test("the pull request refused after the branch was made: the branch is deleted, the page names GitHub's answer", async () => {
+    for (const deleteRefused of [false, true]) {
+      await gh("/__reset");
+      await gh("/__set", { pullRefused: true, deleteRefused });
+      const res = await adminPost("/admin/write", { csrf: await csrf(), ...newEntry });
+      expect(res.status).toBe(502);
+      // A failed delete is never the error shown: the owner sees why the pull request was not opened (T2-05).
+      expect(await res.text()).toContain("Could not open the pull request (GitHub: open pull request, 422).");
+      const made = await calls();
+      const branch = made.find((c) => c.method === "POST" && c.path.endsWith("/git/refs"))?.body["ref"];
+      expect(branch).toMatch(/^refs\/heads\/publish\/en-a-new-one-\d{14}$/);
+      expect(made.some((c) => c.method === "DELETE" && c.path.endsWith(`/git/${String(branch)}`))).toBe(true);
+    }
+  });
+
   test("/admin/write lists the publisher's open pull requests; after 15 minutes as needing attention", async () => {
     const minutes = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
     await gh("/__set", {

@@ -23,6 +23,8 @@ export interface FakeGitHub {
   calls: Recorded[];
   autoMergeRefused: boolean;
   writeConflict: boolean;
+  pullRefused: boolean;
+  deleteRefused: boolean;
 }
 
 export const fakeGitHub = (): FakeGitHub => ({
@@ -31,6 +33,8 @@ export const fakeGitHub = (): FakeGitHub => ({
   calls: [],
   autoMergeRefused: false,
   writeConflict: false,
+  pullRefused: false,
+  deleteRefused: false,
 });
 
 export async function githubFetch(state: FakeGitHub, request: Request, history?: Recorded[]): Promise<Response> {
@@ -79,9 +83,11 @@ export async function githubFetch(state: FakeGitHub, request: Request, history?:
     );
   if (pathname.endsWith("/git/ref/heads/main")) return json(200, { object: { sha: "main-sha" } });
   if (pathname.endsWith("/git/refs")) return json(201, {});
-  if (/\/git\/refs\/heads\//.test(pathname) && method === "DELETE") return new Response(null, { status: 204 });
+  if (/\/git\/refs\/heads\//.test(pathname) && method === "DELETE")
+    return state.deleteRefused ? json(500, { message: "Server Error" }) : new Response(null, { status: 204 });
   if (pathname.endsWith("/pulls")) {
     if (method === "GET") return json(200, state.pulls);
+    if (state.pullRefused) return json(422, { message: "Validation Failed" });
     const number = 99 + state.pulls.filter((pull) => pull.number !== undefined).length;
     const html_url = `https://github.com/test/repo/pull/${number}`;
     state.pulls.push({
