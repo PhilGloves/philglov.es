@@ -117,6 +117,14 @@ async function request(cfg: R2Config, path: string, query: Record<string, string
 /** The object key as a path: each segment encoded, slashes kept. */
 const keyPath = (key: string): string => `/${key.split("/").map(encode).join("/")}`;
 
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/** XML text as the characters it stands for, in one pass, so "&amp;lt;" stays "&lt;" (T1B-06). */
+const xmlText = (text: string): string =>
+  text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (whole, hex?: string, dec?: string, name?: string) =>
+    hex || dec ? String.fromCodePoint(parseInt(hex ?? dec ?? "", hex ? 16 : 10)) : (ENTITIES[name ?? ""] ?? whole),
+  );
+
 export async function listKeys(cfg: R2Config, prefix: string): Promise<string[]> {
   const keys: string[] = [];
   let token: string | undefined;
@@ -124,7 +132,7 @@ export async function listKeys(cfg: R2Config, prefix: string): Promise<string[]>
     const query: Record<string, string> = { "list-type": "2", prefix };
     if (token) query["continuation-token"] = token;
     const xml = await (await request(cfg, "/", query)).text();
-    for (const m of xml.matchAll(/<Key>([^<]+)<\/Key>/g)) keys.push((m[1] ?? "").replaceAll("&amp;", "&"));
+    for (const m of xml.matchAll(/<Key>([^<]+)<\/Key>/g)) keys.push(xmlText(m[1] ?? ""));
     token = /<IsTruncated>true<\/IsTruncated>/.test(xml)
       ? /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(xml)?.[1]
       : undefined;

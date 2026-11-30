@@ -154,6 +154,20 @@ test("the stand-in refuses a request signed with the wrong secret, so the signat
 });
 
 // Read from the test fixtures (decision 0033): the owner's content may have no photo at all.
+test("a key with < > & or quotes is listed as R2 names it, so a copied photo is never also 'not copied' (T1B-06)", async () => {
+  const { r2, from, to } = await setUp();
+  try {
+    const odd = `alps/<b>&amp;"it's".jpg`;
+    r2.seed(STAGING, odd, jpeg("odd"));
+    const report = await copyOriginals([...USED, odd], from, to);
+    assert.deepEqual(report.copied, [...USED, odd]);
+    assert.deepEqual(report.unused, ["draft/boat-ef56.jpg", "zz-probe/probe-gh78.jpg"]);
+    assert.ok((await listKeys(from, "alps/")).includes(odd));
+  } finally {
+    await r2.close();
+  }
+});
+
 test("the copy takes its list from the content: every original the entries and series use", () => {
   const keys = contentKeys(new URL("../fixtures/content/", import.meta.url));
   assert.deepEqual(keys, [...new Set(keys)].sort());
