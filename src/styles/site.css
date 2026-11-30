@@ -2277,6 +2277,13 @@
     min-inline-size: 0;
   }
 
+  /* The cheat sheet's toggle is one 30 px line: the padding makes its tap area 44 px, the negative margin takes it
+   * back, so nothing moves. */
+  .cheat > summary {
+    margin-block: calc((var(--touch) - 1lh) / -2);
+    padding-block: calc((var(--touch) - 1lh) / 2);
+  }
+
   .admin textarea.write-body {
     min-block-size: 55vh;
     font-size: var(--fs-22);

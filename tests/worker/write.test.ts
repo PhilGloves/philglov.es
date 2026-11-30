@@ -284,7 +284,7 @@ describe("drafts and publishing", () => {
     expect(field).not.toContain("<details");
     // Read out with the text box.
     expect(field).toMatch(/<textarea\s+id="w-body"[^>]*\saria-describedby="w-body-hint w-body-link w-body-err"/);
-    const sheet = /<details>\s*<summary>Markdown cheat sheet<\/summary>[\s\S]*?<\/details>/.exec(page)?.[0] ?? "";
+    const sheet = /<details class="cheat">\s*<summary>Markdown cheat sheet<\/summary>[\s\S]*?<\/details>/.exec(page)?.[0] ?? "";
     expect(page.indexOf(sheet)).toBeGreaterThan(page.indexOf(field));
     expect(sheet).toContain("<li>Enter: new line. Empty line: new paragraph.</li>");
     expect(sheet).toContain("<li>Link: <code>[words](https://address)</code></li>");
