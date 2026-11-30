@@ -42,11 +42,11 @@ along. Reproduced on Windows, then measured with Chromium on the local Worker:
 never draws it). Blocking the italic in the test so every screenshot shows the fallback (deterministic, but the suite
 would never check the italic again). Preloading the italic (owner decision: not in this change).
 
-**The visual suite in CI.** Not done in this decision. _Note 2026-11-30: done since, in
-[0052](0052-visual-suite-in-ci.md): Test runs the suite in the full scope against Linux baselines made on the CI image
-by the workflow "Update visual baselines", kept beside the Windows ones._ The estimate here was: about 42 s locally for
-16 tests; on the 4-CPU runner, after a build Test already makes, about 1 to 2 minutes added to the full scope, none to
-the content scope.
+**The visual suite in CI (not done; for the owner to decide).** It would need baselines made on Linux
+(`visual-linux/`, the same Ubuntu image as CI, made from a CI run or a container, since text renders differently per
+operating system), kept beside the Windows ones and regenerated in both places on every visual change. The suite takes
+about 42 s locally for 16 tests; on the 4-CPU runner, after a build Test already makes, about 1 to 2 minutes would be
+added to the full scope, none to the content scope.
 
 ## Tests
 

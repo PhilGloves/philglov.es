@@ -7,9 +7,6 @@ name: Update visual baselines
 
 on:
   workflow_dispatch:
-  # TEMPORARY: GitHub dispatches only workflows on the default branch; removed in the next commit.
-  push:
-    branches: [visual-suite-in-ci]
 
 permissions:
   contents: read

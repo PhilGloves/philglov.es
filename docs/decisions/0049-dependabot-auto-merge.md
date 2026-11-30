@@ -71,10 +71,3 @@ item 7.
 `tests/unit/ci-workflow.test.ts` holds the guards, the two jobs, the one action in the key's job, patch and minor only,
 and the two hand-merged actions. Its "no write permission" rule now ignores `permission-*` inputs, which narrow the
 App token and are not `GITHUB_TOKEN` permissions.
-
-## Notes
-
-- 2026-11-30, [0052](0052-visual-suite-in-ci.md): Test now runs the visual suite (exact pixels, Linux baselines). A
-  Dependabot update that changes how a page is drawn, most often `@playwright/test` with its new Chromium, fails Test,
-  so it no longer merges by itself: auto-merge stays on and waits for the owner, who accepts the new look on the
-  Dependabot branch or closes the pull request (`docs/owner-playbook.md`, "A Dependabot pull request", step 5).
