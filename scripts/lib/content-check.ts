@@ -99,8 +99,22 @@ export function imagesWithoutAlt(body: string): string[] {
   return bad;
 }
 
-export function checkContent(files: readonly ContentFile[]): string[] {
+/** The portrait as `src/data/site.json` names it: its key and its alt text in each language. */
+export interface Portrait {
+  file?: string;
+  alt?: Partial<Record<string, string>>;
+}
+
+export function checkContent(files: readonly ContentFile[], portrait?: Portrait): string[] {
   const problems: string[] = [];
+  // An emptied text is still valid YAML and Markdown, so nothing else would stop it (FINAL-REVIEW 16, T1-02).
+  if (portrait?.file)
+    for (const [lang, name] of [
+      ["en", "English"],
+      ["it", "Italian"],
+    ] as const)
+      if (!portrait.alt?.[lang]?.trim())
+        problems.push(`src/data/site.json: portrait.alt.${lang} is empty (write it in ${name})`);
   const parsed = files.flatMap((f) => parseFile(f) ?? []);
   const byKey = new Map<string, Parsed>();
 
@@ -117,6 +131,8 @@ export function checkContent(files: readonly ContentFile[]): string[] {
     if (!SLUG.test(p.slug)) problems.push(`${here}: slug "${p.slug}" must be lowercase ASCII with hyphens`);
     if (p.collection === "journal" && RESERVED_SLUGS.includes(p.slug))
       problems.push(`${here}: "${p.slug}" is a reserved slug`);
+    if (p.collection === "pages" && p.slug === "about" && !p.error && !p.body.trim())
+      problems.push(`${here}: the About text (the body, under the front matter) is empty`);
     byKey.set(`${p.collection}/${p.folder}/${p.slug}`, p);
     for (const src of imagesWithoutAlt(p.body))
       problems.push(`${here}: image ${src} has no alt text (write it in ${p.folder === "it" ? "Italian" : "English"})`);
