@@ -31,3 +31,11 @@ disabled (muted on bg) 7.11 / 7.29 (light / dark). Every state is above 4.5:1.
 **Rejected.** Keeping five radius tokens all set to 2 px (five names for one value). Capitals typed into the markup (it
 would change the text, and screen readers may spell out capitals). A styleguide-only copy of the hover rules (it could
 drift from the real ones).
+
+**Addendum, 2026-11-30: photos in an entry.** Owner request. A photo in an entry (`.prose img`) now has the corner too,
+`var(--radius)`, in both themes, and it stays inside its link to the large version (0043). The link keeps no radius:
+its focus ring is drawn 3 px outside the photo and still reads as a box around it. A figure that bleeds to the screen
+edge on phones (`.fig`, only in /styleguide today) keeps its `.frame` square below 40 rem, because a rounded corner
+against the screen edge reads as a notch. It takes the corner again where it sits in the column. The visual baselines
+cannot see a 2 px corner (it is lost in the anti-aliasing), so `tests/e2e/large-photo.spec.ts` reads the computed
+`border-radius` of an entry photo instead, at 390 and 1440 px in both themes.

@@ -402,7 +402,8 @@ components, utilities`; every colour, size and space comes from `tokens.css`; no
   the header's padding or links change, update `--menu-gap`. A page title is always a direct child of the `.g` grid, never
   inside a `.con` (its `cqi` would measure the column and the title would shrink); the intro sentence is `.lede`; the
   text starts `--head-end` (52/68/80 px) under it. Do not add a role line, a standfirst or another intro style.
-- Buttons and corners (0047): every corner is `var(--radius)` (2 px); do not add another radius token. `.btn` is an ink
+- Buttons and corners (0047): every corner is `var(--radius)` (2 px), photos in an entry included; do not add another
+  radius token. The one exception: a `.fig` frame that bleeds to the screen edge on phones is square there (addendum). `.btn` is an ink
   outline with no fill; its capitals come from `text-transform` only, never typed into the markup. Hover rules list
   `.sg-hover` beside `:hover` so /styleguide draws the state. Olive never fills or outlines a button.
 - Header controls: `.rbtn` (no visible ring: a transparent 1px border that forced-colours mode still draws; 44 px on phones, 40 px from tablet up; no gap between the two; the group is pulled out so the icon ends at the header line). The theme toggle holds both inline SVG icons
