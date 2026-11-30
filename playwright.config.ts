@@ -41,7 +41,8 @@ export default defineConfig({
     { name: "visual", testMatch: /visual\.spec\.ts$/, use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
-    command: production ? "pnpm preview --var SITE_ENV:production" : "pnpm preview",
+    // An empty local database on every start: no run sees what an earlier one stored (scripts/preview.ts, 0052).
+    command: production ? "pnpm preview --fresh --var SITE_ENV:production" : "pnpm preview --fresh",
     url: `http://127.0.0.1:${port}/`,
     reuseExistingServer: !process.env["CI"],
     timeout: 60_000,

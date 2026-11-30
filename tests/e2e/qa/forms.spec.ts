@@ -402,12 +402,18 @@ const PAYLOAD_TEXT = [
   `</textarea> <iframe src=" https://evil.example "> </iframe>`,
 ].join("\n");
 
+// The database of the Worker under test: `pnpm preview --fresh` keeps it in .wrangler/fresh-state (scripts/preview.ts).
 const d1 = (sql: string) => {
   const wrangler = fileURLToPath(new URL("../../../node_modules/wrangler/bin/wrangler.js", import.meta.url));
-  return spawnSync(process.execPath, [wrangler, "d1", "execute", "DB", "--local", "--command", sql], {
-    encoding: "utf8",
-    env: { ...process.env, CI: "1" },
-  });
+  const state = fileURLToPath(new URL("../../../.wrangler/fresh-state", import.meta.url));
+  return spawnSync(
+    process.execPath,
+    [wrangler, "d1", "execute", "DB", "--local", "--persist-to", state, "--command", sql],
+    {
+      encoding: "utf8",
+      env: { ...process.env, CI: "1" },
+    },
+  );
 };
 
 test("XSS payloads on the moderation page are text, and approving them runs nothing", async ({
