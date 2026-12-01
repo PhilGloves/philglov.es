@@ -287,6 +287,8 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   against `tests/e2e/__screenshots__/visual-linux/`, made only by the hand-started workflow "Update visual baselines"
   on Test's image (an artifact, never a commit); `visual-win32/` stays for local runs. A failure uploads the artifact
   `visual-diffs`. A Dependabot update that changes rendering now fails Test and waits for the owner (0049 notes).
+  Every Playwright run of `playwright.config.ts` starts on an empty local database (`pnpm preview --fresh`,
+  `.wrangler/fresh-state`): the e2e suite's comments once showed on the visual suite's entry page.
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
@@ -352,7 +354,8 @@ pnpm build                       check-originals (a missing entry photo stops th
 pnpm build:fixtures [empty]      the same build from tests/fixtures (generated photos, no R2): what every suite runs on;
                                  `empty` builds the site with no entry and no series (0033)
 pnpm preview                     serve dist/ through the real Worker on http://127.0.0.1:8787 (writes a local
-                                 .dev.vars, migrates the local D1; /admin is always 403 locally)
+                                 .dev.vars, migrates the local D1; /admin is always 403 locally); `--fresh` starts on an
+                                 empty database and bucket each time (what the suites use, 0052)
 pnpm lint | pnpm format          ESLint + Prettier
 pnpm typecheck                   wrangler types + astro check + worker tsc + tests/worker tsc
 pnpm validate:html               html-validate on dist/
