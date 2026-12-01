@@ -40,9 +40,9 @@ baselines cannot be checked there.
   accepts the new look on the Dependabot branch, or closes the pull request (0049, "Notes"; playbook, "A Dependabot pull
   request", step 5).
 
-**What it costs.** The step takes about 40 s on the runner (39 s in the first green run, 16 tests on 4 workers), after a
-build and a browser install Test already has, so it adds well under a minute to the full scope: the Test job took 16.2
-min in that run, against 16.3 to 18.4 min for the last six green runs on `main` before it. The content scope, every
+**What it costs.** The step takes 39 to 47 s on the runner (16 tests on 4 workers), after a build and a browser
+install Test already has, so it adds under a minute to the full scope (five runs under "Tests"; the Test job itself
+varies by about 3 min from run to run, with or without it). The content scope, every
 phone publish, gains nothing. The baseline workflow takes about 1.5 min. Every intended visual change now needs two
 baseline updates: the workflow for Linux (what Test checks) and `pnpm test:visual --update-snapshots` on Windows (for
 local runs). Forgetting the Windows one turns nothing red; only the next local run fails. A change of the runner image
@@ -65,3 +65,16 @@ the suite in the content scope (it checks the fixtures, which an entry never cha
 `tests/unit/ci-workflow.test.ts` (the step runs in the full scope only, uploads `visual-diffs` on a failure; the
 comparison has no tolerance; the baseline workflow is `workflow_dispatch` only, commits and pushes nothing, reads no
 secret and runs on Test's image).
+
+Five runs in a row of the Test job on this branch's last commit (run 46595212054, attempts 1 to 5), all green:
+
+| Attempt | Visual step | Test job |
+| ------- | ----------- | -------- |
+| 1       | 43 s        | 17.1 min |
+| 2       | 46 s        | 19.9 min |
+| 3       | 46 s        | 19.3 min |
+| 4       | 46 s        | 19.2 min |
+| 5       | 47 s        | 19.4 min |
+
+The step adds 43 to 47 s. The rest of the spread is the runner: the end-to-end step alone took 389 to 463 s in
+these attempts and 370 to 458 s in the last six green runs on `main`, with the same tests.
