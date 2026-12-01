@@ -2,7 +2,8 @@
  * QA suite 3: visual regression (project `visual`, `pnpm test:visual`). Full-page screenshots of representative pages
  * at the four design widths in both themes, against baselines in tests/e2e/__screenshots__/visual-<os>/.
  * Fonts render differently per operating system, so a baseline is made and checked on the same one:
- * first run `pnpm test:visual --update-snapshots`, LOOK at the images, and only then commit them.
+ * on Windows run `pnpm test:visual --update-snapshots`; the Linux set, which Test checks, comes only from the workflow
+ * "Update visual baselines" (decision 0052). LOOK at the images, and only then commit them.
  * Also: no horizontal scroll at 320 px and at 200 % zoom on every page is asserted by matrix.spec.ts.
  */
 import { expect, test, type Page } from "@playwright/test";

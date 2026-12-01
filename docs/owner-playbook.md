@@ -38,6 +38,7 @@ Three rules hold everywhere:
    - **Unit tests**, **Worker tests**, **End-to-end …**, **Smoke subset in Firefox and WebKit**: the test's name says
      what failed. At the bottom of the run page, **Artifacts** → `test-reports` has the browser report: download,
      unzip, open `playwright-report/index.html`; each failure has a screenshot.
+   - **Visual suite (exact pixels)**: a page looks different from its stored picture; see "The visual check is red".
    - **Lighthouse CI**: the step's last lines name the budget that failed; the run's summary lists every run's
      scores and timings.
 3. If the failure names nothing the pull request changed (a timeout, `ECONNRESET`, a download that failed): top right
@@ -45,6 +46,87 @@ Three rules hold everywhere:
 4. Fix it on the same branch and push; Test runs again by itself. A phone pull request: fix the text on
    `/admin/write` and publish again, or close the pull request.
 5. Still stuck: copy the red lines (they hold no secrets: GitHub hides every secret as `***`) and ask an agent.
+
+## The visual check is red
+
+The step **Visual suite (exact pixels)** of Test takes full-page screenshots of eight pages of the test site (the
+fixtures, never your entries), light and dark, at 1440, 1024, 768 and 390 px, and compares each with a stored picture,
+a "baseline", pixel for pixel. Red means at least one screenshot differs by at least one pixel. There is no tolerance
+on purpose (decision 0052): a moved button or a colour a few steps off is exactly what it is there to catch. It runs on
+every pull request except one that only changes entries, so publishing from the phone never waits for it.
+
+The baselines are kept twice, because each operating system draws text a little differently:
+
+- `tests/e2e/__screenshots__/visual-linux/`: what Test compares with. Made only by the workflow **Update visual
+  baselines** on GitHub's runner, never on a laptop, a Linux one included.
+- `tests/e2e/__screenshots__/visual-win32/`: for `pnpm test:visual` on your Windows laptop. Test does not read it.
+
+1. **See what changed.** At the bottom of the run page, **Artifacts** → `visual-diffs` → download and unzip. There is
+   one folder per page and theme that failed, with three pictures of the first width that differed:
+   `…-expected.png` (the baseline), `…-actual.png` (this run) and `…-diff.png` (the changed pixels in red). The step's
+   log names the picture, for example `home-light-1024.png`. A page stops at its first width that differs, so its
+   other widths are compared only once that one passes.
+2. **Decide.**
+   - Not meant (the pull request should not change how a page looks): it is a bug. Fix it, or ask an agent and give
+     it the three pictures. Do not update the baselines.
+   - Meant (a design change, or a Playwright or Chromium update that draws text a pixel differently): step 3, then
+     step 4.
+3. **Accept the change for Test (Linux).**
+   1. GitHub → **Actions** → **Update visual baselines** → **Run workflow** → under "Use workflow from" choose the
+      pull request's branch → **Run workflow**. It never commits anything.
+   2. When it is green (about 2 minutes), open its run → **Artifacts** → `visual-baselines-linux` → download. The zip
+      lands in Downloads.
+   3. Put the pictures in your copy of that branch, replacing the old set (replace `BRANCH-NAME`):
+
+      ```powershell
+      git switch BRANCH-NAME
+      ```
+
+      ```powershell
+      git pull
+      ```
+
+      ```powershell
+      Remove-Item -Recurse -Force tests\e2e\__screenshots__\visual-linux
+      ```
+
+      ```powershell
+      Expand-Archive "$HOME\Downloads\visual-baselines-linux.zip" tests\e2e\__screenshots__\visual-linux
+      ```
+
+      ```powershell
+      git status
+      ```
+
+   4. `git status` lists the pictures that changed. Open each one and look: it must show the change you meant and
+      nothing else, and the italic words must be real italic (slanted letters), not upright ones (decision 0051).
+   5. Commit and push; Test runs again by itself:
+
+      ```powershell
+      git add tests/e2e/__screenshots__/visual-linux
+      ```
+
+      ```powershell
+      git commit -m "Visual baselines (Linux): what changed"
+      ```
+
+      ```powershell
+      git push
+      ```
+
+4. **Accept the change on your laptop (Windows).** So that `pnpm test:visual` keeps passing locally, make the same
+   change to the Windows set on the same branch, then look at the changed pictures as in step 3.4 and commit them the
+   same way (`git add tests/e2e/__screenshots__/visual-win32`):
+
+   ```powershell
+   pnpm build:fixtures
+   ```
+
+   ```powershell
+   pnpm test:visual --update-snapshots
+   ```
+
+   Test never checks this set, so if you skip this step nothing turns red: only your next local run fails.
 
 ## A deploy failed
 
@@ -170,7 +252,12 @@ itself when Test is green; you act only on the others.
 5. Red at **Build** with `check-originals: … not in src/.originals`, before any other error: the run could not reach
    the photo bucket. Dependabot's runs read only Dependabot secrets; Settings → Secrets and variables → **Dependabot**
    must have `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `CLOUDFLARE_ACCOUNT_ID` (`docs/setup.md`, step 5). Add
-   what is missing, then **Re-run failed jobs**. Red anywhere else: as "Test is red".
+   what is missing, then **Re-run failed jobs**. Red at **Visual suite (exact pixels)**: the update draws a page
+   differently (most often `@playwright/test`, which brings a new Chromium). Since decision 0052 such an update fails
+   Test, so it does not merge by itself: auto-merge stays on and waits for you. Look at the diff pictures ("The visual
+   check is red", step 1). If only the drawing changed, accept it on the Dependabot branch with steps 3 and 4 there; your
+   push runs Test again and, once green, the pull request merges by itself. To decide later, click **Disable
+   auto-merge** first. Red anywhere else: as "Test is red".
 6. A major version: do not merge from GitHub. Ask an agent to make it a pull request of its own with the full QA run
    (`pnpm qa` and `pnpm qa:production`) and to read the upgrade notes.
 

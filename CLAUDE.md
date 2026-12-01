@@ -282,8 +282,13 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   the font files had `max-age=0`, so the `optional` italic was almost never at hand at the first paint, on the live
   site too, and the visual baselines held both looks. Now a first visit usually shows the fallback italic, later page
   views the real one. `visual.spec.ts` re-adds every `optional` face after load (`drawOptionalFaces`), so every
-  screenshot has the real italic; a visual test must never rely on the italic arriving in time. Not in CI (0051 says
-  what it would take).
+  screenshot has the real italic; a visual test must never rely on the italic arriving in time.
+- 2026-11-30: the visual suite runs in Test, full scope only ([0052](docs/decisions/0052-visual-suite-in-ci.md)):
+  against `tests/e2e/__screenshots__/visual-linux/`, made only by the hand-started workflow "Update visual baselines"
+  on Test's image (an artifact, never a commit); `visual-win32/` stays for local runs. A failure uploads the artifact
+  `visual-diffs`. A Dependabot update that changes rendering now fails Test and waits for the owner (0049 notes).
+  Every Playwright run of `playwright.config.ts` starts on an empty local database (`pnpm preview --fresh`,
+  `.wrangler/fresh-state`): the e2e suite's comments once showed on the visual suite's entry page.
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
@@ -349,14 +354,16 @@ pnpm build                       check-originals (a missing entry photo stops th
 pnpm build:fixtures [empty]      the same build from tests/fixtures (generated photos, no R2): what every suite runs on;
                                  `empty` builds the site with no entry and no series (0033)
 pnpm preview                     serve dist/ through the real Worker on http://127.0.0.1:8787 (writes a local
-                                 .dev.vars, migrates the local D1; /admin is always 403 locally)
+                                 .dev.vars, migrates the local D1; /admin is always 403 locally); `--fresh` starts on an
+                                 empty database and bucket each time (what the suites use, 0052)
 pnpm lint | pnpm format          ESLint + Prettier
 pnpm typecheck                   wrangler types + astro check + worker tsc + tests/worker tsc
 pnpm validate:html               html-validate on dist/
 pnpm test:unit | test:e2e        node:test | Playwright, Chromium with JavaScript on and off (needs build:fixtures)
 pnpm test:site                   after `pnpm build`: photo rights + the smoke test of every page of the owner's site;
                                  all CI runs for entry-only changes (0033)
-pnpm test:cross | test:visual     Firefox + WebKit smoke | full-page screenshots, exact pixels, against local baselines (0022)
+pnpm test:cross | test:visual     Firefox + WebKit smoke | full-page screenshots, exact pixels, against this platform's
+                                 baselines (0022); CI checks visual-linux/, made by "Update visual baselines" (0052)
 pnpm test:launch                 on the owner's build: the launch gate, fails until the owner answers O1 (unfilled gaps on the pages and in site.json, sameAs)
 pnpm test:live                   suite 15 against LIVE_URL (CF_ACCESS_CLIENT_ID/_SECRET while staging is behind Access)
 pnpm qa | qa:production          the whole QA run (site and empty smoke, then on the fixtures 3 e2e repeats, Firefox,
@@ -382,6 +389,9 @@ python scripts/build-watermark.py  redraw the watermark outlines from the font (
 - CSP-safe output: `inlineStylesheets: "never"`, no syntax highlighting, no `<ClientRouter />`, no prefetch, no inline
   `style` attributes (html-validate `no-inline-style`), no client framework or hydration.
 - Headers come from `worker/src/headers.ts` for both Worker and `dist/_headers`. Non-production is always noindex.
+- Visual baselines (0052): exact pixels, never a tolerance (`threshold: 0`, `maxDiffPixels: 0`); a page unstable on
+  Linux is a cause to find. Linux baselines come only from the workflow "Update visual baselines" (`workflow_dispatch`,
+  same `runs-on` as Test, never commits); update `visual-win32/` on Windows with the same change.
 - Never deploy without `--env`. Top-level wrangler config is local-only.
 - `.impeccable/`, `DESIGN.md` and `PRODUCT.md` at the root are a design tool's local output in the owner's checkout:
   local only, never committed, ignored by git, Prettier and ESLint.

@@ -10,7 +10,8 @@ import { defineConfig, devices } from "@playwright/test";
  *  - chromium, chromium-no-js: every suite, JavaScript on and off. This is `pnpm test:e2e` and what CI runs.
  *  - firefox, webkit: the smoke subset in cross-browser.spec.ts (`pnpm test:cross`).
  *  - visual: full-page screenshots against baselines kept in tests/e2e/__screenshots__ (`pnpm test:visual`). The
- *    baselines are per operating system, so they run where they were made.
+ *    baselines are per operating system, so they run where they were made: Test checks visual-linux/, made by the
+ *    workflow "Update visual baselines" on the CI image; visual-win32/ is for local runs (decision 0052).
  *
  * `QA_PROD=1` serves the build the way production does (`pnpm qa:production` builds with SITE_ENV=production first):
  * no noindex, so the SEO suite can prove no page is indexable by accident.
@@ -40,7 +41,8 @@ export default defineConfig({
     { name: "visual", testMatch: /visual\.spec\.ts$/, use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
-    command: production ? "pnpm preview --var SITE_ENV:production" : "pnpm preview",
+    // An empty local database on every start: no run sees what an earlier one stored (scripts/preview.ts, 0052).
+    command: production ? "pnpm preview --fresh --var SITE_ENV:production" : "pnpm preview --fresh",
     url: `http://127.0.0.1:${port}/`,
     reuseExistingServer: !process.env["CI"],
     timeout: 60_000,
