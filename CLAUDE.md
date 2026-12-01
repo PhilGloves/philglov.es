@@ -289,6 +289,10 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   `visual-diffs`. A Dependabot update that changes rendering now fails Test and waits for the owner (0049 notes).
   Every Playwright run of `playwright.config.ts` starts on an empty local database (`pnpm preview --fresh`,
   `.wrangler/fresh-state`): the e2e suite's comments once showed on the visual suite's entry page.
+- 2026-12-01: WebKit has no `responseStatus`, so a skipped optional italic there is judged by the test's own record of
+  the font responses in that page load (`watch().fonts`, `optionalFaceExcused()` in `tests/e2e/qa/font-excuse.ts`):
+  200 or 304 is excused; a 404, a failed request or no record stays red
+  ([0053](docs/decisions/0053-webkit-optional-italic-excuse.md)).
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
