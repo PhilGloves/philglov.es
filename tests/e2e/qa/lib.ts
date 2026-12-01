@@ -7,6 +7,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page, type Request, type Response } from "@playwright/test";
+import { optionalFaceExcused, type FontTiming } from "./font-excuse.ts";
 
 export const dist = new URL("../../../dist/", import.meta.url);
 
@@ -75,6 +76,8 @@ export interface Watch {
   reset(): void;
   /** Resolves when no request is in flight any more (two checks 100 ms apart), or after `timeout` ms (a request still in flight then is a problem). */
   idle(timeout?: number): Promise<void>;
+  /** The font files of the page loaded last, as the test saw them answered: address to status, 0 for a failed request. */
+  fonts: Map<string, number>;
 }
 
 /**
@@ -86,6 +89,15 @@ export function watch(page: Page, origin: string, allow404?: string, ignoreConso
   const problems: string[] = [];
   const inflight = new Set<Request>();
   const own = new URL(origin).origin;
+  const fonts = new Map<string, number>();
+  const isFont = (url: string) => /\.woff2(\?|$)/.test(url);
+  // A new document in the page starts a new record; a same-document navigation (a #hash) sends no request and keeps it.
+  page.on("request", (req: Request) => {
+    if (req.isNavigationRequest() && req.frame() === page.mainFrame()) fonts.clear();
+  });
+  page.on("response", (res: Response) => {
+    if (isFont(res.url())) fonts.set(res.url(), res.status());
+  });
   page.on("request", (req: Request) => inflight.add(req));
   page.on("requestfinished", (req: Request) => inflight.delete(req));
   page.on("console", (msg) => {
@@ -98,6 +110,7 @@ export function watch(page: Page, origin: string, allow404?: string, ignoreConso
   page.on("pageerror", (err) => problems.push(`pageerror: ${err.message}`));
   page.on("requestfailed", (req: Request) => {
     inflight.delete(req);
+    if (isFont(req.url())) fonts.set(req.url(), 0);
     problems.push(`requestfailed: ${req.url()} (${req.failure()?.errorText ?? "no reason"})`);
   });
   page.on("request", (req: Request) => {
@@ -122,7 +135,7 @@ export function watch(page: Page, origin: string, allow404?: string, ignoreConso
       inflight.clear();
     }
   };
-  return { problems, reset: () => void problems.splice(0), idle };
+  return { problems, reset: () => void problems.splice(0), idle, fonts };
 }
 
 /**
@@ -138,32 +151,33 @@ export async function settle(page: Page, seen: Watch): Promise<string[]> {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForTimeout(100);
   await seen.idle();
-  return page.evaluate(() => {
-    const out: string[] = [];
-    const files = performance
-      .getEntriesByType("resource")
-      .filter((e) => /\.woff2(\?|$)/.test(e.name)) as PerformanceResourceTiming[];
-    const answeredOk = (face: FontFace) => {
-      const mine = files.filter((e) => (face.style === "italic") === /italic/.test(e.name));
-      return mine.length > 0 && mine.every((e) => e.responseStatus === 200);
-    };
-    for (const face of document.fonts)
-      // The "Crimson Pro Fallback" faces are local() fonts (Palatino, Georgia) that tune the text while the real font
-      // loads; a machine without them (a Linux runner) reports them as "error". Not a broken font (as in fonts.ts).
-      // W-09 (round 3): the italic face is `font-display: optional`. Firefox reads one it chose not to use as "error" although the
-      // file came with a 200 and nothing was logged. That is not a failure. A face is excused ONLY when it is optional and every
-      // font file it could have come from was answered 200; a 404 or a failed request is still a problem here, and `watch`
-      // records the request, the status and any decode error in the console as well.
-      if (
-        face.status === "error" &&
-        !face.family.replace(/"/g, "").startsWith("Crimson Pro Fallback") &&
-        !(face.display === "optional" && answeredOk(face))
-      )
-        out.push(`font failed: ${face.family} ${face.style} ${face.weight}`);
-    for (const img of document.images)
-      if (img.currentSrc !== "" && img.complete && img.naturalWidth === 0) out.push(`image broken: ${img.currentSrc}`);
-    return out;
-  });
+  const { faces, timings, images } = await page.evaluate(() => ({
+    faces: [...document.fonts]
+      .filter((face) => face.status === "error")
+      .map(({ family, style, weight, display }) => ({ family, style, weight, display })),
+    // WebKit has no `responseStatus`: it stays undefined there, and the record in `watch` decides (font-excuse.ts).
+    timings: (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+      .filter((e) => /\.woff2(\?|$)/.test(e.name))
+      .map((e) => ({ name: e.name, responseStatus: e.responseStatus })) as FontTiming[],
+    images: [...document.images]
+      .filter((img) => img.currentSrc !== "" && img.complete && img.naturalWidth === 0)
+      .map((img) => img.currentSrc),
+  }));
+  const out: string[] = [];
+  for (const face of faces)
+    // The "Crimson Pro Fallback" faces are local() fonts (Palatino, Georgia) that tune the text while the real font
+    // loads; a machine without them (a Linux runner) reports them as "error". Not a broken font (as in fonts.ts).
+    // W-09 (round 3): the italic face is `font-display: optional`. Firefox and WebKit read one they chose not to use as
+    // "error" although the file came with a 200 and nothing was logged. That is not a failure. A face is excused ONLY
+    // when it is optional and every font file it could have come from was answered (optionalFaceExcused, 0053); a 404
+    // or a failed request is still a problem here, and `watch` records the request, the status and any decode error too.
+    if (
+      !face.family.replace(/"/g, "").startsWith("Crimson Pro Fallback") &&
+      !(face.display === "optional" && optionalFaceExcused(face.style === "italic", timings, seen.fonts))
+    )
+      out.push(`font failed: ${face.family} ${face.style} ${face.weight}`);
+  for (const src of images) out.push(`image broken: ${src}`);
+  return out;
 }
 
 /**
