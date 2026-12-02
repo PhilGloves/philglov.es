@@ -58,7 +58,7 @@ const path = journalPath(locale, page);
               </a>
             ) : (
               <span />
-            )}
+            )}{" "}
             {page < paged.pages ? (
               <a class="go" rel="next" href={journalPath(locale, page + 1)}>
                 <Arrows text={t(locale, "older")} />

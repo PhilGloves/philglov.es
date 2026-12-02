@@ -101,8 +101,7 @@ const labels = [
           <span aria-hidden="true">[ photo ]</span>
         </div>
         <figcaption class="cap">
-          <span>[Photo title] · Lisbon, 2026</span>
-          <span>[camera] · 35mm · f/8 · 1/250 s · ISO 200</span>
+          <span>[Photo title] · Lisbon, 2026</span> <span>[camera] · 35mm · f/8 · 1/250 s · ISO 200</span>
         </figcaption>
       </figure>
       <blockquote class="pull">
@@ -119,9 +118,8 @@ const labels = [
         <p class="label">
           <span class="marker" aria-hidden="true">
             <Arrows text="IT→EN" />
-          </span>
-          <span>Originally written in Italian</span>
-          <span aria-hidden="true">·</span>
+          </span>{" "}
+          <span>Originally written in Italian</span> <span aria-hidden="true">·</span>{" "}
           <a href="#sg-top" lang="it">
             <Arrows text="Read the original →" />
           </a>
@@ -132,13 +130,13 @@ const labels = [
           <a href="#sg-top">
             <span class="k">
               <Arrows text="← Previous · No. 041" />
-            </span>
+            </span>{" "}
             <span class="v">Why I shoot one roll a week</span>
-          </a>
+          </a>{" "}
           <a href="#sg-top">
             <span class="k">
               <Arrows text="All entries →" />
-            </span>
+            </span>{" "}
             <span class="v">Back to the journal</span>
           </a>
         </div>
@@ -155,9 +153,8 @@ const labels = [
         <p class="label">
           <span class={l.cls} aria-hidden="true">
             <Arrows text={l.marker} />
-          </span>
-          <span>{l.text}</span>
-          <span aria-hidden="true">·</span>
+          </span>{" "}
+          <span>{l.text}</span> <span aria-hidden="true">·</span>{" "}
           <span>
             <Arrows text={l.link} />
           </span>

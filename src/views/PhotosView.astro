@@ -101,7 +101,7 @@ const exifRows = exif
               large={t(locale, "openLarge")}
             />
             <figcaption class="cap">
-              <span>{t(locale, "photoCredit")}</span>
+              <span>{t(locale, "photoCredit")}</span>{" "}
               <a href={seriesPath(series)}>
                 <Arrows text={t(locale, "backToSeries")} />
               </a>
@@ -123,15 +123,15 @@ const exifRows = exif
                 <a href={photoPath(prev)}>
                   <span class="k">
                     <Arrows text={t(locale, "previous")} />
-                  </span>
+                  </span>{" "}
                   <span class="v">{prev.caption[locale]}</span>
                 </a>
-              )}
+              )}{" "}
               {next && (
                 <a href={photoPath(next)}>
                   <span class="k">
                     <Arrows text={t(locale, "next")} />
-                  </span>
+                  </span>{" "}
                   <span class="v">{next.caption[locale]}</span>
                 </a>
               )}

@@ -293,6 +293,10 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   the font responses in that page load (`watch().fonts`, `optionalFaceExcused()` in `tests/e2e/qa/font-excuse.ts`):
   200 or 304 is excused; a 404, a failed request or no record stays red
   ([0053](docs/decisions/0053-webkit-optional-italic-excuse.md)).
+- 2026-12-02: the home page's search snippet ([0054](docs/decisions/0054-home-search-snippet.md)): the Italian
+  `homeDescription` is the owner's new sentence; `data-nosnippet` on the hero and the Journal section of `/` and `/it`
+  only; a real space between pieces CSS sets side by side (caption lines, the hidden name, name and domain, markers,
+  label, previous/next), so extracted text never runs words together. No baseline changed.
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
@@ -441,6 +445,10 @@ components, utilities`; every colour, size and space comes from `tokens.css`; no
   figure that must stay whole (the 404 code, the index table's columns) sets `overflow-wrap: normal`.
   `tests/e2e/qa/long-content.spec.ts` puts a 120-letter title, a 300-letter word and a long link into every page type
   at all five widths. A link that wraps a `.frame` is a block (`a:has(> .frame)`), or its focus ring has no box.
+- Astro drops the whitespace between tags on separate lines (0054): two elements CSS sets side by side (block, flex,
+  grid, or text next to an `.sr-only` span) get a `{" "}` or a space inside the `.sr-only` span, never a `<br>`, so the
+  page's text has a space there (`tests/e2e/home-snippet.spec.ts`). `data-nosnippet` is on the home hero and Journal
+  section only.
 - Photos: draw them only with `<Photo>` (never a bare `<img>`); alt text in the page language, hand-written. Pass
   `sizes` from `src/lib/photo-sizes.ts` and `priority` on the first image of a page only. Per-photo colours are
   generated classes (`.c-<hex>`), never inline styles. Every output image gets rights metadata and must carry no GPS:
