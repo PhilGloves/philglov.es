@@ -46,15 +46,15 @@ const path = locale === "en" ? "/" : "/it";
   jsonLd={[personJsonLd(await portraitImage())]}
 >
   <div class="page">
-    <div class="g hero">
+    <div class="g hero" data-nosnippet>
       <div class="lab small">
         <p class="muted">
-          <span class="caption-line">{tf(locale, "heroBased", { city: site.city })}</span>
+          <span class="caption-line">{tf(locale, "heroBased", { city: site.city })}</span>{" "}
           <span class="caption-line">{t(locale, "heroWriting")}</span>
         </p>
       </div>
       <h1 class="state">
-        <span class="sr-only">{t(locale, "heroKick")}</span>
+        <span class="sr-only">{t(locale, "heroKick")} </span>
         {t(locale, "heroLead")} <em>{t(locale, "heroEm")}</em>
       </h1>
       <p class="lede">
@@ -78,7 +78,7 @@ const path = locale === "en" ? "/" : "/it";
           />
         </a>
         <figcaption class="cap">
-          <span>{hero.caption[locale]}</span>
+          <span>{hero.caption[locale]}</span>{" "}
           <a href={pathFor(locale, "/photos")}>
             <Arrows text={t(locale, "allPhotos")} />
           </a>
@@ -86,7 +86,7 @@ const path = locale === "en" ? "/" : "/it";
       </figure>
     )}
 
-    <div class="g sec">
+    <div class="g sec" data-nosnippet>
       <div class="lab">
         <h2>{t(locale, "navJournal")}</h2>
         {rows.length > 0 && (
@@ -104,8 +104,8 @@ const path = locale === "en" ? "/" : "/it";
             <p class="latest-meta">
               <span>
                 {t(locale, "noShort")} {latest.number}
-              </span>
-              <time datetime={isoDate(latest.slot.date)}>{displayDate(locale, latest.slot.date)}</time>
+              </span>{" "}
+              <time datetime={isoDate(latest.slot.date)}>{displayDate(locale, latest.slot.date)}</time>{" "}
               <b>
                 <EntryMarker locale={locale} row={latest} />
               </b>

@@ -35,8 +35,7 @@ const Header = demo ? "div" : "header";
   <Header class="head">
     <p class="name">
       <a href={home}>
-        <b>Filippo Guanti</b>
-        <span>philglov.es</span>
+        <b>Filippo Guanti</b> <span>philglov.es</span>
       </a>
     </p>
     <SiteNav locale={locale} current={current} demo={demo} wide />
@@ -45,7 +44,7 @@ const Header = demo ? "div" : "header";
         {other.toUpperCase()}
       </a>
       <button type="button" class="rbtn theme-toggle" disabled={demo} data-theme-toggle={demo ? undefined : true}>
-        <span class="sr-only to-dark">{t(locale, "themeToDark")}</span>
+        <span class="sr-only to-dark">{t(locale, "themeToDark")}</span>{" "}
         <span class="sr-only to-light">{t(locale, "themeToLight")}</span>
         <svg
           class="i-moon"

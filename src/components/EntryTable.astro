@@ -55,7 +55,7 @@ const { locale, rows, caption, captionHidden = false } = Astro.props;
           </span>
         </td>
         <td class="mn">
-          <span class="sr-only">{tf(locale, "minutes", { n: row.version.minutes })}</span>
+          <span class="sr-only">{tf(locale, "minutes", { n: row.version.minutes })} </span>
           <span aria-hidden="true">{row.version.minutes}</span>
         </td>
       </tr>
