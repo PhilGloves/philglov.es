@@ -377,10 +377,13 @@ Each item: where to look, and what must be there. Items marked _launch_ are for 
     AI training crawlers **blocked**; Web Analytics automatic setup **off**; Speed: Speed Brain **off**, Rocket Loader
     **off**; Zaraz **off**; Cloudflare Fonts **off**; DNS: **DNSSEC on**, DS record at the registrar. Workers & Pages →
     philglov → Settings → Domains & Routes: **workers.dev disabled**, **Preview URLs disabled**.
-17. **Restore test** (after the first Monday with real comments) — follow README.md "Restoring comments and reports"
+17. **Restore test** (after the first Sunday with real comments) - follow README.md "Restoring comments and reports"
     into a throwaway database (`pnpm exec wrangler d1 create philglov-restore-test --jurisdiction=eu`, migrations
     applied with a temporary binding), compare `SELECT COUNT(*)` of comments and reports with the backup, then delete the
-    database and the two local files.
+    database and the two local files. **Done 2026-12-03**, both buckets: production `2026-11-29.json` (2 comments, 0
+    reports) and staging `2026-11-29.json` (0 comments, 2 reports) restored first time; every row matched its database
+    (id, dates, status, field lengths), `ip_hash` empty as designed. The README said "Monday": the backups are written
+    on Sunday (fixed).
 18. **security.txt** — answer O1 (`site.json` `contactEmail`); the launch gate then passes. Expires renews with every
     deploy.
 19. **Caches after merge** — `gh cache list`: no key starting `photos-` (delete any with `gh cache delete <id>`).

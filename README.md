@@ -247,7 +247,7 @@ release so a rolled-back Worker still runs. Comments and reports come back from 
 
 ## Restoring comments and reports
 
-Every Monday at 04:00 UTC the Worker writes `backups/YYYY-MM-DD.json` to its backups bucket and deletes each one once it is 12 weeks old. To
+Every Sunday at 04:00 UTC (the cron `0 4 * * 1`: Cloudflare counts day 1 as Sunday) the Worker writes `backups/YYYY-MM-DD.json` to its backups bucket and deletes each one once it is 12 weeks old. To
 put one back (decision 0030), use the names of the site you restore:
 
 | Site                     | Backups bucket             | Database flag      |
@@ -261,13 +261,17 @@ git-ignored there.
 
 1. **See which backups exist.** Cloudflare dashboard → **R2 Object Storage** → the backups bucket → the `backups/`
    folder (labels not checked by the agent; the bucket is in the EU jurisdiction, so if the list does not show it,
-   look for a jurisdiction choice above the list). Each file is named after the Monday it was written; pick the newest
-   from before the loss. Wrangler has no command that lists them.
+   look for a jurisdiction choice above the list). Each file is named after the Sunday it was written; pick the newest
+   from before the loss. Wrangler has no command that lists them: without the dashboard, try last Sunday's date in
+   step 2, then the Sunday before.
 2. **Download it**, with its name in place of the date:
 
 ```bash
 pnpm exec wrangler r2 object get philglov-backups-staging/backups/2026-11-16.json --jurisdiction eu --remote --file backup.json
 ```
+
+`The specified key does not exist` means there is no backup of that date: try the Sunday before. The failed download
+leaves an empty `backup.json`; the next one writes over it.
 
 3. **Turn it into SQL.** The script writes `restore.sql` itself, as UTF-8 (a `>` redirect in Windows PowerShell 5.1
    would write a file D1 refuses), and refuses a file that is not a backup of this database's schema.
@@ -284,7 +288,7 @@ pnpm exec wrangler d1 execute DB --env staging --remote --file restore.sql
 
 5. **Delete `backup.json` and `restore.sql`**: they hold visitors' names and email addresses.
 
-A backup cannot know what was deleted after it was taken: a comment deleted on request since that Monday comes back.
+A backup cannot know what was deleted after it was taken: a comment deleted on request since that Sunday comes back.
 Delete it again in `/admin` (search by its email address). The daily clean-up removes anything a restore brings back
 that is past its retention time. `tests/worker/ops.test.ts` restores a real backup into an empty database in every
 full CI run, and `tests/unit/restore-backup.test.ts` checks the file the script writes.
