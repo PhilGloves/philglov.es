@@ -665,7 +665,7 @@ migrations that exist today that is harmless; if it happens with a new one, ask 
 
 **A database migration went wrong.** A rollback of the Worker does not undo it. Comments and reports come back from
 the weekly backup: README, "Restoring comments and reports", with production's names (`philglov-backups`,
-`--env production`). The first backup is written on the first Monday after launch at 04:00 UTC; before that there is
+`--env production`). The first backup is written on the first Sunday after launch at 04:00 UTC; before that there is
 nothing to restore from, and nothing to lose but a few days of comments. Cloudflare D1 also keeps its own history
 ("Time Travel"); it is not described in the repository, so ask an agent before using it.
 
@@ -701,8 +701,8 @@ GitHub's is https://www.githubstatus.com. For everything else: an agent session 
 
 - [ ] A line `retention done` from 03:00 UTC. A line with `failed` means the daily clean-up did not run: ask an
       agent.
-- [ ] On the first Monday after launch, after 04:00 UTC: a line `backup done`, and in R2 > `philglov-backups` >
-      `backups/` a file named after that Monday. After the first Monday with real comments, do the restore test of
+- [ ] On the first Sunday after launch, after 04:00 UTC: a line `backup done`, and in R2 > `philglov-backups` >
+      `backups/` a file named after that Sunday. After the first Sunday with real comments, do the restore test of
       owner checklist item 17 (`SECURITY-REPORT.md`).
 
 **GitHub**
