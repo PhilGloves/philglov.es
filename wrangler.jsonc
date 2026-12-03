@@ -40,8 +40,9 @@
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   // keep_names off: nothing relies on Function.name, and it keeps the bundle small.
   "keep_names": false,
-  // Daily retention at 03:00 UTC, weekly backup on Monday 04:00 UTC (B6, B9). Not inherited: repeated per env.
-  "triggers": { "crons": ["0 3 * * *", "0 4 * * 1"] },
+  // Daily retention at 03:00 UTC, weekly backup on Sunday 04:00 UTC (B6, B9). Not inherited: repeated per env.
+  // SUN, not 1: on Cloudflare 1 is Sunday, elsewhere Monday. The string must equal WEEKLY in worker/src/scheduled.ts.
+  "triggers": { "crons": ["0 3 * * *", "0 4 * * SUN"] },
   // Secrets live only in `wrangler secret put` (docs/setup.md, steps 9 and 10), never here.
   // Declared at the top level only (local dev and `wrangler types`; `pnpm preview` writes random
   // ones to .dev.vars). Not in the envs on purpose: there, `wrangler deploy` and `versions upload`
@@ -98,7 +99,7 @@
         "NOTIFY_FROM": "notify@philglov.es",
         "GITHUB_REPO": "PhilGloves/philglov.es",
       },
-      "triggers": { "crons": ["0 3 * * *", "0 4 * * 1"] },
+      "triggers": { "crons": ["0 3 * * *", "0 4 * * SUN"] },
       "d1_databases": [
         {
           "binding": "DB",
@@ -129,7 +130,7 @@
         "NOTIFY_FROM": "notify@philglov.es",
         "GITHUB_REPO": "PhilGloves/philglov.es",
       },
-      "triggers": { "crons": ["0 3 * * *", "0 4 * * 1"] },
+      "triggers": { "crons": ["0 3 * * *", "0 4 * * SUN"] },
       "d1_databases": [
         {
           "binding": "DB",
@@ -162,7 +163,7 @@
         "GITHUB_REPO": "PhilGloves/philglov.es",
       },
       "send_email": [{ "name": "EMAIL" }],
-      "triggers": { "crons": ["0 3 * * *", "0 4 * * 1"] },
+      "triggers": { "crons": ["0 3 * * *", "0 4 * * SUN"] },
       "d1_databases": [
         {
           "binding": "DB",

@@ -91,7 +91,10 @@ spoken language markers, and About uses portrait-sized image widths at the usual
 - **Today (2026-11-25):** launched. The site is live at **https://philglov.es** (production Worker, no noindex);
   staging stays the private workers.dev Worker behind Access. Repository is **public**. Everything in `TICKETS.md` is
   built. Which steps of `docs/setup.md` Part 2 and the owner checklists (O6 security, Q17 Lighthouse on Windows) are
-  done is not recorded here yet: ask the owner before assuming either way, and note the answer here. Read [docs/handover.md](docs/handover.md) first; the owner's own how-to for
+  done is not recorded here yet: ask the owner before assuming either way, and note the answer here. Security checklist item 17 (restore
+  test) passed on 2026-12-03; the weekly backup runs on Sunday, written `0 4 * * SUN`
+  (on Cloudflare day 1 is Sunday); `wrangler.jsonc` crons must equal `WEEKLY` in `worker/src/scheduled.ts`
+  character for character (`tests/unit/wrangler-config.test.ts`, 0017 addendum). Read [docs/handover.md](docs/handover.md) first; the owner's own how-to for
   failures is [docs/owner-playbook.md](docs/owner-playbook.md).
 - `main` is protected (ruleset "Protect main", 2026-11-11): every change goes through a pull request, the `Test`
   check must pass, no force pushes, no deletion, nobody can bypass.

@@ -247,7 +247,7 @@ release so a rolled-back Worker still runs. Comments and reports come back from 
 
 ## Restoring comments and reports
 
-Every Monday at 04:00 UTC the Worker writes `backups/YYYY-MM-DD.json` to its backups bucket and deletes each one once it is 12 weeks old. To
+Every Sunday at 04:00 UTC (the cron `0 4 * * SUN`) the Worker writes `backups/YYYY-MM-DD.json` to its backups bucket and deletes each one once it is 12 weeks old. To
 put one back (decision 0030), use the names of the site you restore:
 
 | Site                     | Backups bucket             | Database flag      |
@@ -261,13 +261,17 @@ git-ignored there.
 
 1. **See which backups exist.** Cloudflare dashboard → **R2 Object Storage** → the backups bucket → the `backups/`
    folder (labels not checked by the agent; the bucket is in the EU jurisdiction, so if the list does not show it,
-   look for a jurisdiction choice above the list). Each file is named after the Monday it was written; pick the newest
-   from before the loss. Wrangler has no command that lists them.
+   look for a jurisdiction choice above the list). Each file is named after the Sunday it was written; pick the newest
+   from before the loss. Wrangler has no command that lists them: without the dashboard, try last Sunday's date in
+   step 2, then the Sunday before.
 2. **Download it**, with its name in place of the date:
 
 ```bash
 pnpm exec wrangler r2 object get philglov-backups-staging/backups/2026-11-16.json --jurisdiction eu --remote --file backup.json
 ```
+
+`The specified key does not exist` means there is no backup of that date: try the Sunday before. The failed download
+leaves an empty `backup.json`; the next one writes over it.
 
 3. **Turn it into SQL.** The script writes `restore.sql` itself, as UTF-8 (a `>` redirect in Windows PowerShell 5.1
    would write a file D1 refuses), and refuses a file that is not a backup of this database's schema.
@@ -284,7 +288,75 @@ pnpm exec wrangler d1 execute DB --env staging --remote --file restore.sql
 
 5. **Delete `backup.json` and `restore.sql`**: they hold visitors' names and email addresses.
 
-A backup cannot know what was deleted after it was taken: a comment deleted on request since that Monday comes back.
+A backup cannot know what was deleted after it was taken: a comment deleted on request since that Sunday comes back.
 Delete it again in `/admin` (search by its email address). The daily clean-up removes anything a restore brings back
 that is past its retention time. `tests/worker/ops.test.ts` restores a real backup into an empty database in every
 full CI run, and `tests/unit/restore-backup.test.ts` checks the file the script writes.
+
+### Testing a restore without touching the live database
+
+To check that the backups work (`SECURITY-REPORT.md` item 17), restore one into a throwaway database. Every command
+that writes goes through a small config file, `restore-test.jsonc`, that knows only the throwaway database, so it
+cannot reach the site's own.
+
+1. Download a backup and turn it into SQL: steps 1 to 3 above.
+2. Create the throwaway database. It prints a `database_id`; if Wrangler offers to add the database to your
+   configuration, answer **no**.
+
+```bash
+pnpm exec wrangler d1 create philglov-restore-test --jurisdiction=eu
+```
+
+3. In the repository folder, create `restore-test.jsonc` (git-ignored) with this text, the `database_id` in place of
+   the zeros:
+
+```jsonc
+// Restore test only. It has no "main", so nothing can be deployed from it.
+{
+  "name": "philglov-restore-test-no-deploy",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "philglov-restore-test",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "worker/migrations",
+    },
+  ],
+}
+```
+
+4. Apply the migrations, then the restore. `-c restore-test.jsonc` is what keeps both off the live database: never
+   leave it out.
+
+```bash
+pnpm exec wrangler d1 migrations apply philglov-restore-test -c restore-test.jsonc --remote
+```
+
+```bash
+pnpm exec wrangler d1 execute DB -c restore-test.jsonc --remote --file restore.sql
+```
+
+5. Count the rows in the throwaway, then in the live database (this reads counts only; for production, write
+   `--env production`):
+
+```bash
+pnpm exec wrangler d1 execute DB -c restore-test.jsonc --remote --command "SELECT (SELECT COUNT(*) FROM comments) AS comments, (SELECT COUNT(*) FROM reports) AS reports"
+```
+
+```bash
+pnpm exec wrangler d1 execute DB --env staging --remote --command "SELECT (SELECT COUNT(*) FROM comments) AS comments, (SELECT COUNT(*) FROM reports) AS reports"
+```
+
+The numbers match, or differ by what arrived or was deleted since the backup's Sunday. A restored row has no
+`ip_hash`: backups leave it out on purpose.
+
+6. Delete the throwaway database. Wrangler shows its name and id and asks first: go on only if the name is exactly
+   `philglov-restore-test`.
+
+```bash
+pnpm exec wrangler d1 delete philglov-restore-test
+```
+
+7. Delete `restore-test.jsonc`, `backup.json` and `restore.sql`. `pnpm exec wrangler d1 list` now shows only
+   `philglov`, `philglov-staging` and `philglov-preview`.

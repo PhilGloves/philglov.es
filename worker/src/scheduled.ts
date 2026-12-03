@@ -14,7 +14,9 @@ export const IP_HASH_DAYS = 30;
 export const REJECTED_DAYS = 30;
 export const REPORT_DAYS = 365;
 export const BACKUP_WEEKS = 12;
-export const WEEKLY = "0 4 * * 1";
+// Sunday 04:00 UTC, written as SUN: on Cloudflare 1 is Sunday, not Monday. controller.cron is the configured string
+// character for character, so wrangler.jsonc must say exactly this (tests/unit/wrangler-config.test.ts).
+export const WEEKLY = "0 4 * * SUN";
 
 export async function retention(db: D1Database, now = Date.now()): Promise<void> {
   const ipCutoff = now - IP_HASH_DAYS * DAY;

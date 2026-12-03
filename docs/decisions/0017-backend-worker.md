@@ -95,3 +95,10 @@ it arrived, whether or not it was marked done, so no open report outlives the pr
 
 **Set up.** The GitHub App and its secrets are in place on staging and preview (`docs/setup.md` step 10,
 2026-11-13); production gets them at launch.
+
+**Addendum, 2026-12-03: the weekly backup runs on Sunday.** The restore test (`SECURITY-REPORT.md` item 17) found
+every backup named after a Sunday: on Cloudflare, day 1 of a cron is Sunday, not Monday as above. Owner decision: keep
+the schedule. The cron is now written `0 4 * * SUN`, which Cloudflare's documentation gives as the same schedule as
+`0 4 * * 1`; `WEEKLY` in `worker/src/scheduled.ts` must match it character for character, and
+`tests/unit/wrangler-config.test.ts` checks that it does. The "newest 12 kept" above was already "deleted once 12 weeks
+old" (decision 0044).

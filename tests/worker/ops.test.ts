@@ -209,7 +209,7 @@ describe("backups", () => {
     await insertComment({ slug, status: "rejected", created_at: Date.now() - 40 * DAY });
     await worker.scheduled(createScheduledController({ cron: "0 3 * * *", scheduledTime: Date.now() }), env);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM comments").first("n")).toBe(0);
-    await worker.scheduled(createScheduledController({ cron: "0 4 * * 1", scheduledTime: NOW }), env);
+    await worker.scheduled(createScheduledController({ cron: "0 4 * * SUN", scheduledTime: NOW }), env);
     expect(await env.BACKUPS.head("backups/2026-11-12.json")).not.toBeNull();
   });
 });

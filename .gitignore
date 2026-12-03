@@ -34,6 +34,7 @@ playwright-report/
 # a backup being restored (README, "Restoring"): visitors' names and email addresses
 /backup*.json
 /restore*.sql
+/restore-test.jsonc
 
 # OS / editor
 .DS_Store
