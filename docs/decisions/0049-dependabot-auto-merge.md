@@ -93,7 +93,8 @@ ruleset "Protect main", `required_status_checks`, "Required status check "Test" 
 seconds earlier. It is not about workflow files: the same refusal hit #87 and #92, both npm, 3 seconds after their
 Test. Those two merged later only because Dependabot had to rebase them, which ran this workflow again; #86 never
 needed a rebase, so it stayed open. The other rules passed, and the App's token was issued with the Workflows
-permission. GitHub does not try again after a refusal.
+permission. GitHub does not try again after a refusal. On 2026-12-22 a re-run of #86's "Dependabot auto-merge" run,
+nothing else changed, merged it as the App: a pull request that edits `.github/workflows/` needs no other permission.
 
 **The fix.** The job "Turn on auto-merge" stays until the pull request is merged or closed, at most 50 minutes (its
 token lasts an hour), and reads its state every 30 seconds. If GitHub turned auto-merge off with the reason

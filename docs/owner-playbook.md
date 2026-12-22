@@ -239,7 +239,8 @@ one included, merges by itself when Test is green; you act only on the exception
      Actions shows a CI run on `main` (event `push`) that deploys. Nothing to do; afterwards look at two or three pages.
      To hold one back, click **Disable auto-merge** on it. The check **Turn on auto-merge** stays yellow until the merge
      (at most 50 minutes): it turns auto-merge on again if GitHub drops it with "Repository rule violations found". If
-     the pull request is still open with a green Test and no auto-merge, comment `@dependabot rebase` on it.
+     the pull request is still open with a green Test and no auto-merge, open Actions → **Dependabot auto-merge** → its
+     run → **Re-run all jobs** (possible for 30 days; after that, comment `@dependabot rebase` on it).
    - **By hand, steps 2 to 4:** an update of `actions/create-github-app-token` or `dependabot/fetch-metadata` (the two
      actions of the auto-merge, on purpose), or another one with no "enabled auto-merge" line. For the last, open
      Actions → **Dependabot auto-merge** → its run: red at **Turn on auto-merge** means the App's secrets are missing
