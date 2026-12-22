@@ -130,6 +130,17 @@ test("Dependabot auto-merge: Dependabot only, no pull request code, the App key 
   // GitHub's refusal while Test still reads "in progress" turns it on again; a person's "Disable auto-merge" does not.
   assert.match(merge, /repository_rule_violation\) gh pr merge --auto --merge "\$PR_URL" ;;\n +\*\) .*exit 0 ;;/);
   assert.equal(merge.match(/gh pr merge/g)?.length, 2);
+  // Playwright: a group of its own, listed first, a comment, and no auto-merge.
+  const groups = readFileSync(new URL("../dependabot.yml", dir), "utf8");
+  assert.match(groups, /groups:\n(?: +#.*\n)* +playwright:\n +patterns: \["@playwright\/test"\]\n +dev-tooling-minor:/);
+  assert.match(
+    merge,
+    /if: contains\(needs\.meta\.outputs\.names, '@playwright\/test'\) && github\.event\.action == 'opened'/,
+  );
+  assert.match(
+    merge,
+    /keep it on until the merge\n +if: \$\{\{ !contains\(needs\.meta\.outputs\.names, '@playwright\/test'\) \}\}\n/,
+  );
 });
 
 // Decision 0052: the visual suite is part of Test in the full scope only, exact, and its baselines are made by hand.

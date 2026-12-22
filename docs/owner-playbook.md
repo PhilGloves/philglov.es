@@ -241,7 +241,8 @@ one included, merges by itself when Test is green; you act only on the exception
      (at most 50 minutes): it turns auto-merge on again if GitHub drops it with "Repository rule violations found". If
      the pull request is still open with a green Test and no auto-merge, open Actions → **Dependabot auto-merge** → its
      run → **Re-run all jobs** (possible for 30 days; after that, comment `@dependabot rebase` on it).
-   - **By hand, steps 2 to 4:** an update of `actions/create-github-app-token` or `dependabot/fetch-metadata` (the two
+   - **By hand, steps 2 to 5:** an update of Playwright (`@playwright/test`, a pull request of its own; a comment on it
+     says what to do), of `actions/create-github-app-token` or `dependabot/fetch-metadata` (the two
      actions of the auto-merge, on purpose), or another one with no "enabled auto-merge" line. For the last, open
      Actions → **Dependabot auto-merge** → its run: red at **Turn on auto-merge** means the App's secrets are missing
      or its key was revoked (`docs/setup.md` step 10c).
@@ -254,11 +255,10 @@ one included, merges by itself when Test is green; you act only on the exception
    the photo bucket. Dependabot's runs read only Dependabot secrets; Settings → Secrets and variables → **Dependabot**
    must have `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `CLOUDFLARE_ACCOUNT_ID` (`docs/setup.md`, step 5). Add
    what is missing, then **Re-run failed jobs**. Red at **Visual suite (exact pixels)**: the update draws a page
-   differently (most often `@playwright/test`, which brings a new Chromium). Since decision 0052 such an update fails
-   Test, so it does not merge by itself: auto-merge stays on and waits for you. Look at the diff pictures ("The visual
-   check is red", step 1). If only the drawing changed, accept it on the Dependabot branch with steps 3 and 4 there; your
-   push runs Test again and, once green, the pull request merges by itself. To decide later, click **Disable
-   auto-merge** first. Red anywhere else: as "Test is red".
+   differently. On a Playwright pull request this is expected (a new Chromium) and means: **run Update visual baselines,
+   look at the diffs, commit both sets** ("The visual check is red", steps 1 to 4). Your push runs Test again; once
+   green, merge by hand. On any other update, look at the diffs first: if only the drawing changed, do the same, and it
+   merges by itself. Red anywhere else: as "Test is red".
 6. An Astro major: Dependabot does not open it. Ask an agent to make it a pull request of its own with the full QA run
    (`pnpm qa` and `pnpm qa:production`) and to read the upgrade notes.
 

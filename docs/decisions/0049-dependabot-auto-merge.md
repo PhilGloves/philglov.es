@@ -108,4 +108,10 @@ does not get the Dependabot secrets, and the key would have to become an Actions
 the gate.
 
 **#96** (nine development tools) was a different case: a red Test. `@playwright/test` 1.65.2 to 1.66.1 brings a new
-Chromium, which draws text differently, so the visual suite failed as [0052](0052-visual-suite-in-ci.md) intends.
+Chromium, which draws text differently, so the visual suite failed as [0052](0052-visual-suite-in-ci.md) intends, and
+it held back the other eight tools. The owner accepted the new baselines on its branch.
+
+**Playwright has its own Dependabot group and stays manual** (owner request, same day). The group `playwright` comes
+before `dev-tooling-minor`, so a browser update never blocks the other tools. The workflow does not turn on auto-merge
+for it, green or not; when the pull request opens it leaves a comment saying what a red visual check asks for. It is
+written with the App's token, so no job gets a write `GITHUB_TOKEN`.

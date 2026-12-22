@@ -1,5 +1,6 @@
 # Dependabot pull requests merge by themselves once Test is green (decision 0049): patch, minor and major updates
-# of packages (npm) and GitHub Actions. Only updates of the two actions this file uses wait for the owner.
+# of packages (npm) and GitHub Actions. Updates of the two actions this file uses and
+# of Playwright wait for the owner.
 #
 # A merge made with GITHUB_TOKEN starts no workflow run, so main would neither test nor deploy it. Auto-merge is turned
 # on with a token of the GitHub App "philglov-dependabot-merge" instead, as the publisher App does (0021): GitHub then
@@ -43,6 +44,7 @@ jobs:
     outputs:
       update-type: ${{ steps.meta.outputs.update-type }}
       ecosystem: ${{ steps.meta.outputs.package-ecosystem }}
+      names: ${{ steps.meta.outputs.dependency-names }}
     steps:
       # It also checks that Dependabot opened the pull request and signed its commit; its outputs stay empty otherwise.
       # For a group, update-type is the highest update in it.
@@ -74,11 +76,23 @@ jobs:
           permission-pull-requests: write
           # A GitHub Actions update changes .github/workflows/, which GitHub may refuse to merge without it.
           permission-workflows: write
+      # A new Playwright brings a new browser, which usually draws text differently: only the owner can accept that.
+      - name: Playwright waits for the owner
+        if: contains(needs.meta.outputs.names, '@playwright/test') && github.event.action == 'opened'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          BODY: >-
+            Playwright updates do not merge by themselves. If the step "Visual suite (exact pixels)" of Test is red: run
+            "Update visual baselines" on this branch, look at the diffs, commit both sets (Linux and Windows).
+            How: docs/owner-playbook.md, "The visual check is red". Merge by hand once Test is green.
+        run: gh pr comment "$PR_URL" --body "$BODY"
       # Test, required by the ruleset "Protect main", still decides when the merge happens.
       # GitHub sometimes tries the merge a few seconds after Test ends, still reads Test as "in progress", refuses and
       # turns auto-merge off for good (#86, #87, #92). So this step stays until the merge and turns it on again after
       # that refusal only: auto-merge turned off by a person stays off.
       - name: Turn on auto-merge (merge commit) and keep it on until the merge
+        if: ${{ !contains(needs.meta.outputs.names, '@playwright/test') }}
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
