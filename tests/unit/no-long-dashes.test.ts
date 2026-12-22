@@ -4,7 +4,7 @@
  * string files, the pages in src/content/pages, components, layouts, views, feeds, robots, share images, structured
  * data, the Worker's pages and emails, the build scripts) and fails on an en dash or an em dash, written as the
  * character or as an HTML or JavaScript escape. The owner's own writing is not checked: journal entries
- * (src/content/journal) and photo series (src/content/photos, captions and alt text).
+ * (src/content/journal), the versions of Now (src/content/now, written on the phone) and photo series (src/content/photos, captions and alt text).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const roots = ["src", "worker/src", "scripts", "public"];
-const ownersText = ["src/content/journal", "src/content/photos", "src/.originals"];
+const ownersText = ["src/content/journal", "src/content/now", "src/content/photos", "src/.originals"];
 const binary = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".ico", ".woff2", ".woff", ".ttf", ".pdf"]);
 
 // U+2013 and U+2014 as characters, HTML entities (named, decimal, hex, with leading zeros or without the final ";",

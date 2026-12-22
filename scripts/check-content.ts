@@ -5,7 +5,7 @@ import { checkContent, type ContentFile } from "./lib/content-check.ts";
 import { collectionDir, folders } from "./lib/content-root.ts";
 
 const files: ContentFile[] = [];
-for (const collection of ["journal", "pages"] as const) {
+for (const collection of ["journal", "pages", "now"] as const) {
   const root = collectionDir(collection);
   for (const folder of readdirSync(root)) {
     for (const name of readdirSync(new URL(`${folder}/`, root))) {
@@ -20,7 +20,7 @@ for (const collection of ["journal", "pages"] as const) {
 const problems = checkContent(files, site.portrait);
 if (problems.length) {
   console.error(
-    `Content check failed:\n${problems.map((p) => `  - ${p.replace(/^(journal|pages)\//, (_, c: "journal" | "pages") => `${folders[c]}/`)}`).join("\n")}`,
+    `Content check failed:\n${problems.map((p) => `  - ${p.replace(/^(journal|pages|now)\//, (_, c: "journal" | "pages" | "now") => `${folders[c]}/`)}`).join("\n")}`,
   );
   process.exit(1);
 }

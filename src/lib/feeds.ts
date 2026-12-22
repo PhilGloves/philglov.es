@@ -1,5 +1,5 @@
 /** Feeds, sitemap and the share-image manifest, built from the collections. */
-import { getPages, getSeries, getSlots } from "./collections.ts";
+import { getNow, getPages, getSeries, getSlots } from "./collections.ts";
 import { pathFor, type Locale } from "./entries.ts";
 import { t } from "../i18n";
 import { absolute } from "./seo.ts";
@@ -37,7 +37,14 @@ export async function feedFor(locale: Locale): Promise<string> {
 
 /** Every public page; hreflang alternates only where both language versions exist (sitemap-urls.ts). */
 export async function sitemapFor(): Promise<string> {
-  return sitemapXml(sitemapUrls({ slots: await getSlots(), pages: await getPages(), series: await getSeries() }));
+  return sitemapXml(
+    sitemapUrls({
+      slots: await getSlots(),
+      pages: await getPages(),
+      series: await getSeries(),
+      nowArchive: (await getNow("en")).length > 1,
+    }),
+  );
 }
 
 export interface ShareItem {

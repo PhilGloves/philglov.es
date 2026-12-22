@@ -2122,7 +2122,7 @@
   .admin-nav ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--sp-24);
+    gap: 0 var(--sp-20);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -2145,7 +2145,7 @@
     text-underline-offset: 0.3em;
   }
 
-  /* /admin/write is writing mode: no bar, one quiet link back, its arrow an aria-hidden SVG (0015, 0048) */
+  /* /admin/write and /admin/now are writing mode: no bar, one quiet link back, its arrow an aria-hidden SVG (0015, 0048) */
   .admin-back {
     inline-size: 100%;
     max-inline-size: 46rem;

@@ -46,6 +46,25 @@ test("sitemap: 101 entries make pages 2 and 3, and an Italian-only collection pa
   assert.ok(locs(51, "it").some((l) => l.endsWith("/journal/page/2")));
 });
 
+// Decision 0055: listed only when it is built, with the two addresses as each other's hreflang.
+test("sitemap: the Now archive is listed when there is a past version, and not otherwise", () => {
+  const none = sitemapUrls({ slots: [], pages: [], series: [] });
+  assert.ok(!none.some((u) => u.loc.includes("/now/")));
+  const urls = sitemapUrls({ slots: [], pages: [], series: [], nowArchive: true }).filter((u) =>
+    u.loc.includes("/now/"),
+  );
+  assert.deepEqual(
+    urls.map((u) => u.loc),
+    ["https://philglov.es/now/archive", "https://philglov.es/it/now/archivio"],
+  );
+  for (const u of urls)
+    assert.deepEqual(u.alternates, {
+      en: "https://philglov.es/now/archive",
+      it: "https://philglov.es/it/now/archivio",
+      "x-default": "https://philglov.es/now/archive",
+    });
+});
+
 test("sitemap: every entry, page and photo is still listed once", () => {
   const urls = sitemapUrls({
     slots: buildSlots(entries(2)),

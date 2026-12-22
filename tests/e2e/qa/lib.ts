@@ -59,9 +59,18 @@ export function builtPages(): BuiltPage[] {
 
 export const readBuilt = (file: string): string => readFileSync(new URL(file, dist), "utf8");
 
+const ARCHIVE: Record<string, string> = { "/now/archive": "/it/now/archivio", "/it/now/archivio": "/now/archive" };
+
 /** The other-language twin's path for pages that are not entries (home, journal, photos, series, photo). */
 export const swapLang = (path: string): string =>
-  path === "/it" ? "/" : path === "/" ? "/it" : path.startsWith("/it/") ? path.slice(3) : `/it${path}`;
+  (ARCHIVE[path] ?? // the one page whose address differs (decision 0055)
+  path === "/it")
+    ? "/"
+    : path === "/"
+      ? "/it"
+      : path.startsWith("/it/")
+        ? path.slice(3)
+        : `/it${path}`;
 
 /**
  * Lines that are not the site's fault. Only the browser's own "Failed to load resource" line for the page that was

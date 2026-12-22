@@ -1,5 +1,6 @@
 import en from "./en.json" with { type: "json" };
 import it from "./it.json" with { type: "json" };
+import { nowArchivePath } from "../lib/now.ts";
 
 export type Locale = "en" | "it";
 export type UiKey = keyof typeof en;
@@ -18,9 +19,11 @@ export function tf(locale: Locale, key: UiKey, values: Record<string, string | n
 
 /**
  * Path of the same page in the other language: the switch only adds or
- * removes the /it prefix. `path` has no trailing slash ("/" for home).
+ * removes the /it prefix, except on the Now archive, whose address is a word of each language (decision 0055).
+ * `path` has no trailing slash ("/" for home).
  */
 export function twinPath(locale: Locale, path: string): string {
+  if (path === nowArchivePath(locale)) return nowArchivePath(locale === "en" ? "it" : "en");
   if (locale === "en") return path === "/" ? "/it" : `/it${path}`;
   const rest = path.replace(/^\/it(?=\/|$)/, "");
   return rest === "" ? "/" : rest;

@@ -241,3 +241,32 @@ export function splitPhotos(body: string, slug: string): { body: string; photos:
   }
   return { body: blocks.join("\n\n").trimEnd(), photos };
 }
+
+/** Markdown to the words a reader sees, on one line. Headings, images and footnote notes are left out. */
+const plainText = (markdown: string): string =>
+  markdown
+    .split("\n")
+    .filter((line) => !/^\s*(?:#{1,6}\s|\[\^[^\]]+\]:|```|(?:[-*_]\s*){3,}$)/.test(line))
+    .map((line) => line.replace(/^\s*(?:>\s?|[-*+]\s+|\d+[.)]\s+)+/, ""))
+    .join(" ")
+    .replace(/!\[[^\]]*\]\([^)]*\)|\[\^[^\]]+\]|<[^>]+>/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__|`)(.+?)\1/g, "$2")
+    .replace(/(?<![\w*])([*_])(\S(?:.*?\S)?)\1(?![\w*])/g, "$2")
+    .replace(/\\([!-/:-@[-`{-~])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * The description of a version of Now (decision 0055): the owner's own first sentences, as many whole ones as fit in
+ * the 200 characters the schema allows. A first sentence longer than that is cut at a word. "" when there is no text.
+ */
+export function summaryOf(markdown: string, max = 200): string {
+  let out = "";
+  for (const sentence of plainText(markdown).split(/(?<=[.!?…])\s+/)) {
+    const next = out ? `${out} ${sentence}` : sentence;
+    if (next.length > max) return out || `${sentence.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+    out = next;
+  }
+  return out;
+}

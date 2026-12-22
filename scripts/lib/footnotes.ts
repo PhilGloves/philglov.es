@@ -12,7 +12,7 @@
  *  - the back-link glyph becomes the site's one inline SVG arrow, pointing left
  *    (the same path as src/components/Arrow.astro);
  *  - the visually hidden section title and the back-link aria-labels are written
- *    in the page language.
+ *    in the page language. The Now archive has one title per version with notes, an h3 with a dated id (0055).
  */
 import en from "../../src/i18n/en.json" with { type: "json" };
 import it from "../../src/i18n/it.json" with { type: "json" };
@@ -27,7 +27,7 @@ export function localiseFootnotes(html: string): string {
   const lang = /<html[^>]*\blang="(\w+)"/.exec(html)?.[1] === "it" ? "it" : "en";
   const text = strings[lang];
   return html
-    .replace(/(<h2 [^>]*id="footnote-label"[^>]*>)[^<]*(<\/h2>)/, `$1${text.footnotesTitle}$2`)
+    .replace(/(<h[23] [^>]*id="footnote-label[^"]*"[^>]*>)[^<]*(<\/h[23]>)/g, `$1${text.footnotesTitle}$2`)
     .replace(/<a [^>]*data-footnote-backref[^>]*>↩/g, (tag) =>
       tag
         .replace(
