@@ -1,8 +1,8 @@
 /**
- * The two scripts of the admin pages, served by the Worker behind Access under
+ * The scripts of the admin pages, served by the Worker behind Access under
  * the admin CSP (never from /_assets/; public pages never load them). Each is
  * kept as a string so the Worker can serve it; tests/unit/admin-client.test.ts
- * parses both. Plain ES2017, no framework, DOM built with createElement/textContent only.
+ * parses them. Plain ES2017, no framework, DOM built with createElement/textContent only.
  */
 
 /**
@@ -363,5 +363,33 @@ export const WRITE_SCRIPT = String.raw`"use strict";
   form.addEventListener("input", save);
   form.addEventListener("change", save);
   restore();
+})();
+`;
+
+/**
+ * /admin/now.js, on /admin/now (decision 0055): both buttons greyed out, the one pressed saying "Sending…", from the
+ * first tap until the answer, as on /admin/write. Without JavaScript the Worker answers a second tap.
+ */
+export const NOW_SCRIPT = String.raw`"use strict";
+(function () {
+  var form = document.getElementById("now-form");
+  if (!form) return;
+  var sending = false, buttons = form.querySelectorAll('button[name="intent"]');
+  form.addEventListener("submit", function (e) {
+    if (sending) { e.preventDefault(); return; }
+    sending = true;
+    var pressed = e.submitter;
+    // After this event: a disabled button is not sent with the form.
+    setTimeout(function () {
+      buttons.forEach(function (b) { b.disabled = true; b.setAttribute("data-label", b.textContent); });
+      if (pressed) pressed.textContent = "Sending…";
+    }, 0);
+  });
+  // Back to this page from the next one: the buttons work again.
+  addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    sending = false;
+    buttons.forEach(function (b) { b.disabled = false; if (b.hasAttribute("data-label")) b.textContent = b.getAttribute("data-label"); });
+  });
 })();
 `;

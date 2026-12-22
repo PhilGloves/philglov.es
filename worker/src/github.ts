@@ -1,9 +1,9 @@
 /**
- * The GitHub App behind /admin/write (B8, decision 0006). Installed on this
+ * The GitHub App behind /admin/write and /admin/now (B8, decisions 0006 and 0055). Installed on this
  * repository only, with Contents and Pull requests: write. It opens a branch
  * and a pull request and turns on auto-merge for it (decision 0021): the
  * ruleset on main still requires the Test check, which also proves that a
- * publisher pull request changes entry files only. The private key is a
+ * publisher pull request changes entry and Now files only. The private key is a
  * wrangler secret in PKCS#8 form (docs/setup.md, step 10), which jose can sign with.
  */
 import { importPKCS8, SignJWT } from "jose";
@@ -98,11 +98,19 @@ export async function readFile(env: Env, path: string, ref = "main"): Promise<Re
 /** The login GitHub gives the App's pull requests; ci.yml checks the same name. */
 export const PUBLISHER = "philglov-publisher[bot]";
 
+/** The names in a folder on main (none when there is no such folder). */
+export async function listFolder(env: Env, path: string): Promise<string[]> {
+  const items = await call<{ name: string }[]>(env, "list folder", "GET", `/contents/${path}?ref=main`);
+  return (items ?? []).map((item) => item.name);
+}
+
 export interface Publication {
-  path: string;
-  text: string;
-  /** The blob sha of the file being replaced, when the entry already exists in this language. */
-  sha?: string | undefined;
+  files: {
+    path: string;
+    text: string;
+    /** The blob sha of the file being replaced, when it already exists on main. */
+    sha?: string | undefined;
+  }[];
   branch: string;
   title: string;
   body: string;
@@ -116,20 +124,21 @@ export interface PullRequest {
 }
 
 /**
- * New branch from main, one commit with the file, one pull request. With `sha`, GitHub refuses the write (409) when
- * the file on main is no longer that version: the entry changed since it was opened.
+ * New branch from main, one commit per file, one pull request. With `sha`, GitHub refuses the write (409) when the
+ * file on main is no longer that version: it changed since it was opened.
  */
 export async function openPullRequest(env: Env, p: Publication): Promise<PullRequest> {
   const main = await call<{ object: { sha: string } }>(env, "read main", "GET", "/git/ref/heads/main");
   if (!main) throw new GitHubError(404, "read main");
   await call(env, "create branch", "POST", "/git/refs", { ref: `refs/heads/${p.branch}`, sha: main.object.sha });
   try {
-    await call(env, "write file", "PUT", `/contents/${p.path}`, {
-      message: p.title,
-      content: utf8ToBase64(p.text),
-      branch: p.branch,
-      ...(p.sha ? { sha: p.sha } : {}),
-    });
+    for (const file of p.files)
+      await call(env, "write file", "PUT", `/contents/${file.path}`, {
+        message: p.title,
+        content: utf8ToBase64(file.text),
+        branch: p.branch,
+        ...(file.sha ? { sha: file.sha } : {}),
+      });
     const pr = await call<{ html_url: string; number: number; node_id: string }>(
       env,
       "open pull request",
@@ -170,7 +179,7 @@ export interface OpenPublication {
   url: string;
   title: string;
   openedAt: number;
-  /** Its branch, publish/<lang>-<slug>-<stamp> ("" if GitHub did not say). */
+  /** Its branch, publish/<lang>-<slug>-<stamp> or publish/now-<stamp> ("" if GitHub did not say). */
   branch: string;
 }
 

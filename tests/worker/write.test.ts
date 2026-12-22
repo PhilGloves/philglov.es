@@ -5,6 +5,7 @@
  */
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, test } from "vitest";
+import { localDay } from "../../src/lib/dates.ts";
 import { sniff } from "../../worker/src/admin/upload.ts";
 import { ATTENTION_AFTER, entryRows } from "../../worker/src/admin/write.ts";
 import {
@@ -1394,5 +1395,212 @@ describe("one entry, one pull request (T2-03)", () => {
     const res = await adminPost("/admin/write", { csrf: token, ...newEntry });
     expect(await res.text()).toContain('<h2 class="admin-title">Published</h2>');
     expect(await opened()).toHaveLength(2);
+  });
+});
+
+// Decision 0055: /admin/now writes src/content/now/{en,it}/YYYY-MM-DD.md, both languages in one pull request.
+describe("/admin/now", () => {
+  const today = localDay(new Date());
+  const file = (lang: "en" | "it", date: string) => `src/content/now/${lang}/${date}.md`;
+  const current = (lang: "en" | "it", body: string, date = "2026-11-20") =>
+    [
+      "---",
+      'title: "Now"',
+      `date: ${date}`,
+      `lang: ${lang}`,
+      "originalLang: en",
+      `description: ${JSON.stringify(body)}`,
+      "tags: []",
+      "comments: false",
+      "---",
+      "",
+      body,
+      "",
+    ].join("\n");
+  const main = {
+    [file("en", "2026-11-20")]: current("en", "Here until Chrismas."),
+    [file("it", "2026-11-20")]: current("it", "Qui fino a Natale."),
+  };
+  const unescaped = (s = "") =>
+    s
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&");
+  const form = async () => {
+    const res = await adminFetch("/admin/now");
+    const html = await res.text();
+    const value = (name: string) => new RegExp(`name="${name}" value="([^"]*)"`).exec(html)?.[1] ?? "";
+    const text = (l: string) =>
+      unescaped(new RegExp(`<textarea[^>]*name="${l}"[^>]*>\\n([^<]*)</textarea`).exec(html)?.[1]);
+    const fields = {
+      csrf: value("csrf"),
+      opened: value("opened"),
+      base_en: value("base_en"),
+      base_it: value("base_it"),
+      en: text("en"),
+      it: text("it"),
+    };
+    return { status: res.status, html, fields };
+  };
+  const written = async () =>
+    (await calls())
+      .filter((c) => c.method === "PUT")
+      .map((c) => ({
+        path: c.path.replace(/^.*\/contents\//, ""),
+        sha: c.body["sha"],
+        text: new TextDecoder().decode(Uint8Array.from(atob(String(c.body["content"])), (x) => x.charCodeAt(0))),
+      }));
+  const opened = async () => (await calls()).filter((c) => c.method === "POST" && c.path.endsWith("/pulls"));
+  const flat = async (res: Response) => (await res.text()).replace(/\s+/g, " ");
+
+  beforeEach(async () => {
+    await gh("/__set", { files: main });
+  });
+
+  test("opens with the newest version of both languages, both required, in writing mode", async () => {
+    const { status, html, fields } = await form();
+    expect(status).toBe(200);
+    expect(fields).toMatchObject({ opened: "2026-11-20", en: "Here until Chrismas.", it: "Qui fino a Natale." });
+    expect(html).toContain('class="admin-back"');
+    expect(html).not.toContain("admin-bar");
+    expect(html.match(/<textarea[^>]*\srequired/g)).toHaveLength(2);
+    expect(html).not.toContain("Save draft");
+    expect(await (await adminFetch("/admin")).text()).toMatch(/<a href="\/admin\/now"\s*>Now<\/a>/);
+    expect((await adminFetch("/admin/now.js")).headers.get("Content-Type")).toMatch(/^text\/javascript/);
+  });
+
+  test("needs Access and the CSRF token", async () => {
+    expect((await adminFetch("/admin/now", {}, "nope")).status).toBe(403);
+    expect((await adminPost("/admin/now", { intent: "new", en: "a", it: "b" })).status).toBe(403);
+    expect(await opened()).toHaveLength(0);
+  });
+
+  test("New now: today's two new files in one pull request with auto-merge, descriptions from the texts", async () => {
+    const { fields } = await form();
+    const res = await adminPost("/admin/now", {
+      ...fields,
+      intent: "new",
+      en: "Back **home**.\r\n\r\nWriting.",
+      it: "Di nuovo a casa.",
+    });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('<h2 class="admin-title">Published</h2>');
+    expect(await written()).toEqual([
+      {
+        path: file("en", today),
+        sha: undefined,
+        text: `---\ntitle: "Now"\ndate: ${today}\nlang: en\noriginalLang: en\ndescription: "Back home. Writing."\ncomments: false\n---\n\nBack **home**.\n\nWriting.\n`,
+      },
+      {
+        path: file("it", today),
+        sha: undefined,
+        text: `---\ntitle: "Now"\ndate: ${today}\nlang: it\noriginalLang: en\ndescription: "Di nuovo a casa."\ncomments: false\n---\n\nDi nuovo a casa.\n`,
+      },
+    ]);
+    const [pr, ...more] = await opened();
+    expect(more).toEqual([]);
+    expect(pr?.body["title"]).toBe(`New Now ${today}`);
+    expect(pr?.body["head"]).toMatch(/^publish\/now-\d{14}$/);
+    expect((await calls()).some((c) => c.path === "/graphql")).toBe(true);
+    const again = await flat(await adminFetch("/admin/now"));
+    expect(again).toContain("On their way");
+    expect(again).toContain(`New Now ${today}`);
+  });
+
+  test("New now twice in a day is refused, pointing to Fix current, and keeps the texts", async () => {
+    await gh("/__set", {
+      files: {
+        [file("en", today)]: current("en", "Today.", today),
+        [file("it", today)]: current("it", "Oggi.", today),
+      },
+    });
+    const { fields } = await form();
+    expect(fields.opened).toBe(today);
+    const res = await adminPost("/admin/now", { ...fields, intent: "new", en: "Later today." });
+    expect(res.status).toBe(409);
+    const html = await res.text();
+    expect(html).toContain(`there is already a version dated ${today}`);
+    expect(html).toContain('use "Fix current"');
+    expect(html).toContain(">\nLater today.</textarea");
+    expect(await opened()).toHaveLength(0);
+  });
+
+  test("Fix current: only the file that changed, same name and date, every other line kept", async () => {
+    const { fields } = await form();
+    const res = await adminPost("/admin/now", { ...fields, intent: "fix", en: "Here until Christmas." });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('<h2 class="admin-title">Saved</h2>');
+    expect(await written()).toEqual([
+      {
+        path: file("en", "2026-11-20"),
+        sha: fields.base_en,
+        text: main[file("en", "2026-11-20")]?.replaceAll("Chrismas", "Christmas"),
+      },
+    ]);
+    // The same form again, one language only: the branch has the other one as main has it, so it is a resend.
+    const again = await adminPost("/admin/now", { ...fields, intent: "fix", en: "Here until Christmas." });
+    expect(await again.text()).toContain('<h2 class="admin-title">Already on its way</h2>');
+    expect(await opened()).toHaveLength(1);
+  });
+
+  test("a double tap opens one pull request; other texts wait until it has merged", async () => {
+    const { fields } = await form();
+    const send = (en: string) => adminPost("/admin/now", { ...fields, intent: "new", en, it: "Di nuovo a casa." });
+    const pages = await Promise.all((await Promise.all([send("Home."), send("Home.")])).map((r) => r.text()));
+    expect(pages.filter((p) => p.includes(">Published</h2>"))).toHaveLength(1);
+    expect(pages.filter((p) => p.includes(">Already on its way</h2>"))).toHaveLength(1);
+    const other = await send("Home, again.");
+    expect(other.status).toBe(409);
+    expect(await flat(other)).toContain("a change of Now is still on its way");
+    expect(await opened()).toHaveLength(1);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM publishing").first("n")).toBe(0);
+  });
+
+  test("changed on GitHub since the form opened: both actions refused, nothing written, the texts kept", async () => {
+    const { fields } = await form();
+    await gh("/__set", { files: { ...main, [file("it", "2026-11-20")]: current("it", "Cambiato altrove.") } });
+    for (const intent of ["new", "fix"]) {
+      const res = await adminPost("/admin/now", { ...fields, intent, en: "My words." });
+      expect(res.status).toBe(409);
+      const html = await res.text();
+      expect(html).toContain("Now changed on GitHub since you opened this page");
+      expect(html).toContain(">\nMy words.</textarea");
+    }
+    expect(await written()).toEqual([]);
+    // Between the check and the write: GitHub's own 409.
+    await gh("/__set", { files: main, writeConflict: true });
+    const late = await adminPost("/admin/now", { ...fields, intent: "fix", en: "My words." });
+    expect(late.status).toBe(409);
+    expect(await late.text()).toContain("Now changed on GitHub since you opened this page");
+    expect(await opened()).toHaveLength(0);
+  });
+
+  test("an empty language, texts that did not change and an unknown action publish nothing", async () => {
+    const { fields } = await form();
+    const missing = await adminPost("/admin/now", { ...fields, intent: "new", en: "Kept.", it: " \n " });
+    expect(missing.status).toBe(422);
+    const html = await missing.text();
+    expect(html).toContain("Write the Italian text.");
+    expect(html).toMatch(/name="it"[^>]*aria-invalid="true"/);
+    expect(html).toContain(">\nKept.</textarea");
+    for (const intent of ["new", "fix"]) {
+      const same = await adminPost("/admin/now", { ...fields, intent });
+      expect(same.status).toBe(422);
+      expect(await same.text()).toContain("Nothing to publish");
+    }
+    expect((await adminPost("/admin/now", { ...fields, intent: "delete" })).status).toBe(400);
+    expect(await opened()).toHaveLength(0);
+  });
+
+  test("auto-merge refused, or the pull request refused: the page says so", async () => {
+    const { fields } = await form();
+    const send = () => adminPost("/admin/now", { ...fields, intent: "new", en: "Home." });
+    await gh("/__set", { pullRefused: true });
+    const refused = await send();
+    expect(refused.status).toBe(502);
+    expect(await flat(refused)).toContain("(GitHub: open pull request, 422)");
+    expect((await calls()).some((c) => c.method === "DELETE")).toBe(true);
+    await gh("/__set", { pullRefused: false, autoMergeRefused: true });
+    expect(await flat(await send())).toContain("It will not go live by itself");
   });
 });

@@ -7,8 +7,9 @@
  * Cron: daily retention and weekly backup (scheduled.ts). See decision 0017.
  */
 import { verifyAccess, type Identity } from "./access.ts";
-import { MODERATION_SCRIPT, WRITE_SCRIPT } from "./admin/client.ts";
+import { MODERATION_SCRIPT, NOW_SCRIPT, WRITE_SCRIPT } from "./admin/client.ts";
 import { moderationAction, moderationPage } from "./admin/moderation.ts";
+import { nowAction, nowForm } from "./admin/now.ts";
 import { upload } from "./admin/upload.ts";
 import { referenceJson, writeAction, writeForm } from "./admin/write.ts";
 import { handleComment, handleReport, readForm, wantsJson } from "./forms.ts";
@@ -18,6 +19,12 @@ import { pageHeaders, plain, servePage } from "./page.ts";
 import { runScheduled } from "./scheduled.ts";
 import { required } from "./secrets.ts";
 import { checkCsrfToken } from "./tokens.ts";
+
+const SCRIPTS = new Map([
+  ["/admin/write.js", WRITE_SCRIPT],
+  ["/admin/moderation.js", MODERATION_SCRIPT],
+  ["/admin/now.js", NOW_SCRIPT],
+]);
 
 /** /admin in any case or encoding: /ADMIN, /%61dmin, /admin/… all count. */
 export function isAdminPath(pathname: string): boolean {
@@ -70,10 +77,9 @@ async function adminRoute(
     if (path === "/admin") return moderationPage(env, identity, url);
     if (path === "/admin/write") return writeForm(env, identity, url);
     if (path === "/admin/write/reference") return referenceJson(env, url);
-    if (path === "/admin/write.js" || path === "/admin/moderation.js")
-      return new Response(path === "/admin/write.js" ? WRITE_SCRIPT : MODERATION_SCRIPT, {
-        headers: { "Content-Type": "text/javascript; charset=utf-8" },
-      });
+    if (path === "/admin/now") return nowForm(env, identity);
+    const script = SCRIPTS.get(path);
+    if (script) return new Response(script, { headers: { "Content-Type": "text/javascript; charset=utf-8" } });
     return notFound();
   }
 
@@ -87,11 +93,12 @@ async function adminRoute(
       return new Response("Forbidden\n", { status: 403 });
     return upload(request, env);
   }
-  if (method !== "POST" || (path !== "/admin/action" && path !== "/admin/write")) return notFound();
+  if (method !== "POST" || !["/admin/action", "/admin/write", "/admin/now"].includes(path)) return notFound();
   const form = await readForm(request, 512 * 1024);
   if (!form) return new Response("Bad request\n", { status: 400 });
   if (!(await checkCsrfToken(required(env.FORM_HMAC_KEY), identity.sub, form.get("csrf") ?? "")))
     return new Response("The page was open too long. Go back, reload it and try again.\n", { status: 403 });
+  if (path === "/admin/now") return nowAction(env, identity, form);
   return path === "/admin/action"
     ? moderationAction(env, identity, url, form, wantsJson(request))
     : writeAction(env, identity, form);
