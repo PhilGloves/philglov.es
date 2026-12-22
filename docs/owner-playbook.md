@@ -18,7 +18,7 @@ Three rules hold everywhere:
 1. Open the pull request. At the bottom, next to the red **Test**, click **Details**. The run page opens on the job.
 2. Find the step with the red mark, open it, and read the first red line. Then, by step:
    - **Publisher pull requests change entry files only**: a pull request from the phone changed something other than
-     an entry file. Do not merge it; close it and tell an agent, with its address.
+     an entry file or a version of Now. Do not merge it; close it and tell an agent, with its address.
    - **Lint**: Prettier or ESLint names the file and line. A formatting problem goes away with `pnpm format`; commit
      and push the result.
    - **Typecheck**: names the file and line; the code needs a fix.
