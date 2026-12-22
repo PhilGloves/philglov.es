@@ -101,5 +101,3 @@ Anyway, I didn't receive any contract to sign yet so we still have to go through
 Can't wait to tell you more about it.
 
 p.s. I didn't mention all the great people and memories I'll bring in my heart after these few weeks on this little island. I'll keep it for myself this time :)
-
-![View of Malta from the apt](../../../.originals/malta/1000034687-kr5c.jpg "The (not so great) view from my apt")
