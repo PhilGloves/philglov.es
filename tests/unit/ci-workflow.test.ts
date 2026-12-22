@@ -105,7 +105,7 @@ test("the CV is left out of the dist artifact, and every deploy that uses the ar
 });
 
 // Decision 0049: Dependabot pull requests auto-merge with a GitHub App token, so the merge runs CI on main.
-test("Dependabot auto-merge: Dependabot only, no pull request code, the App key in one job, majors by hand", () => {
+test("Dependabot auto-merge: Dependabot only, no pull request code, the App key in one job, its own actions by hand", () => {
   const am = readFileSync(new URL("dependabot-auto-merge.yml", dir), "utf8");
   for (const guard of [
     "github.event.pull_request.user.login == 'dependabot[bot]'",
@@ -122,12 +122,14 @@ test("Dependabot auto-merge: Dependabot only, no pull request code, the App key 
     [...merge.matchAll(/uses: ([^@\s]+)@/g)].map((m) => m[1]),
     ["actions/create-github-app-token"],
   );
-  assert.match(merge, /needs\.meta\.outputs\.update-type == 'version-update:semver-patch'/);
-  assert.match(merge, /needs\.meta\.outputs\.update-type == 'version-update:semver-minor'/);
-  assert.doesNotMatch(merge, /semver-major/);
+  for (const type of ["patch", "minor", "major"])
+    assert.ok(merge.includes(`needs.meta.outputs.update-type == 'version-update:semver-${type}'`), type);
   for (const own of ["create-github-app-token", "fetch-metadata"])
     assert.ok(merge.includes(`!contains(github.event.pull_request.body, '${own}')`), own);
-  assert.match(merge, /run: gh pr merge --auto --merge "\$PR_URL"\n/);
+  assert.match(merge, /run: \|\n +gh pr merge --auto --merge "\$PR_URL"\n/);
+  // GitHub's refusal while Test still reads "in progress" turns it on again; a person's "Disable auto-merge" does not.
+  assert.match(merge, /repository_rule_violation\) gh pr merge --auto --merge "\$PR_URL" ;;\n +\*\) .*exit 0 ;;/);
+  assert.equal(merge.match(/gh pr merge/g)?.length, 2);
 });
 
 // Decision 0052: the visual suite is part of Test in the full scope only, exact, and its baselines are made by hand.

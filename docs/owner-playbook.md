@@ -218,7 +218,7 @@ secret put` for preview). With a new form key, a form already open in someone's 
    - Revoke: GitHub → Settings → Developer settings → **GitHub Apps** → `philglov-dependabot-merge` → **Edit** →
      **Private keys** → the key → **Delete**. Dependabot pull requests then wait for you, as before 0049.
    - Create and paste: `docs/setup.md` step 10c, steps 4 and 6 (a new key into the Dependabot secret, file deleted).
-   - Check: the next Dependabot patch or minor pull request shows "enabled auto-merge" (see "A Dependabot pull
+   - Check: the next Dependabot pull request shows "enabled auto-merge" (see "A Dependabot pull
      request").
 8. **A lost laptop.** It holds wrangler's login and perhaps photo originals. Change your Cloudflare password and sign
    out its other sessions (My Profile _(not checked)_), revoke the laptop's R2 token (list 3), and check GitHub →
@@ -230,18 +230,18 @@ step 7).
 ## A Dependabot pull request
 
 Every week Dependabot opens pull requests that update a package (`Bump astro from 7.4.8 to 7.4.12`) or a GitHub
-Action. They get no preview. The guide's rule: merge only when Test is green; a major version gets its own pull
-request and a full QA run. Since decision 0049 (once `docs/setup.md` step 10c is done) an ordinary update merges by
-itself when Test is green; you act only on the others.
+Action. They get no preview. The guide's rule: merge only when Test is green. Since decision 0049 every update, a major
+one included, merges by itself when Test is green; you act only on the exceptions. Astro majors are never opened: step 6.
 
-1. Read the title: `from A.B.C to X.Y.Z`. Only the last number changed, or the middle one: an ordinary update. The first
-   number changed (`7.4.12 to 8.0.0`): a major one, step 6.
-   - **Ordinary:** a minute after it opens, the pull request's timeline shows `philglov-dependabot-merge` **enabled
+1. Look at the pull request's timeline.
+   - **By itself:** a minute after it opens, the pull request's timeline shows `philglov-dependabot-merge` **enabled
      auto-merge**, and its checks list **Dependabot auto-merge** green. When Test is green the same App merges it, and
      Actions shows a CI run on `main` (event `push`) that deploys. Nothing to do; afterwards look at two or three pages.
-     To hold one back, click **Disable auto-merge** on it.
+     To hold one back, click **Disable auto-merge** on it. The check **Turn on auto-merge** stays yellow until the merge
+     (at most 50 minutes): it turns auto-merge on again if GitHub drops it with "Repository rule violations found". If
+     the pull request is still open with a green Test and no auto-merge, comment `@dependabot rebase` on it.
    - **By hand, steps 2 to 4:** an update of `actions/create-github-app-token` or `dependabot/fetch-metadata` (the two
-     actions of the auto-merge, on purpose), or an ordinary one with no "enabled auto-merge" line. For the last, open
+     actions of the auto-merge, on purpose), or another one with no "enabled auto-merge" line. For the last, open
      Actions → **Dependabot auto-merge** → its run: red at **Turn on auto-merge** means the App's secrets are missing
      or its key was revoked (`docs/setup.md` step 10c).
 2. **Files changed** should show only `package.json` and `pnpm-lock.yaml` (or, for an Action, one line in
@@ -258,7 +258,7 @@ itself when Test is green; you act only on the others.
    check is red", step 1). If only the drawing changed, accept it on the Dependabot branch with steps 3 and 4 there; your
    push runs Test again and, once green, the pull request merges by itself. To decide later, click **Disable
    auto-merge** first. Red anywhere else: as "Test is red".
-6. A major version: do not merge from GitHub. Ask an agent to make it a pull request of its own with the full QA run
+6. An Astro major: Dependabot does not open it. Ask an agent to make it a pull request of its own with the full QA run
    (`pnpm qa` and `pnpm qa:production`) and to read the upgrade notes.
 
 **Worked example: PR #31, `Bump astro from 7.4.8 to 7.4.12`.** Opened 2026-11-16; Astro is the site's builder, so

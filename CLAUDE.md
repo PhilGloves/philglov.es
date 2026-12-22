@@ -300,6 +300,10 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   `homeDescription` is the owner's new sentence; `data-nosnippet` on the hero and the Journal section of `/` and `/it`
   only; a real space between pieces CSS sets side by side (caption lines, the hidden name, name and domain, markers,
   label, previous/next), so extracted text never runs words together. No baseline changed.
+- 2026-12-22: Dependabot majors merge by themselves too ([0049](docs/decisions/0049-dependabot-auto-merge.md),
+  addendum), npm and GitHub Actions; only updates of the workflow's own two actions stay manual, and Astro majors are not
+  opened. The job "Turn on auto-merge" waits for the merge and turns auto-merge on again when GitHub drops it because it
+  still read Test as in progress (#86, #87, #92); auto-merge turned off by a person stays off.
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
@@ -411,8 +415,9 @@ python scripts/build-watermark.py  redraw the watermark outlines from the font (
 - Dependabot auto-merge (0049): `dependabot-auto-merge.yml` stays on `pull_request` (Dependabot secrets, read-only
   `GITHUB_TOKEN`), never checks out or runs the pull request's code, runs only for author `dependabot[bot]` with id
   49699333, actor `dependabot[bot]` and a head branch of this repository; the App key is read only by the job that runs
-  `create-github-app-token` and `gh pr merge`; majors and updates of its own two actions are never auto-merged. Never
-  give that App's key to another job, and never give the publisher App Workflows (`tests/unit/ci-workflow.test.ts`).
+  `create-github-app-token` and `gh pr merge`; updates of its own two actions are never auto-merged, all
+  others are, majors too. Never give that App's key to another job, and never give the publisher App Workflows
+  (`tests/unit/ci-workflow.test.ts`).
 - Styling: one stylesheet `src/styles/site.css` (≤ 20 KB compressed) with layers `reset, tokens, base, layout,
 components, utilities`; every colour, size and space comes from `tokens.css`; no `!important`, no ID selectors, no
   raw colours, logical properties only, container queries for layout (rules at the top of the file; enforced by

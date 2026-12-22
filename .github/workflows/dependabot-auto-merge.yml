@@ -1,5 +1,5 @@
-# Dependabot pull requests merge by themselves once Test is green (decision 0049): patch and minor updates of npm
-# packages and GitHub Actions. Majors, and updates of the two actions this file uses, wait for the owner.
+# Dependabot pull requests merge by themselves once Test is green (decision 0049): patch, minor and major updates
+# of packages (npm) and GitHub Actions. Only updates of the two actions this file uses wait for the owner.
 #
 # A merge made with GITHUB_TOKEN starts no workflow run, so main would neither test nor deploy it. Auto-merge is turned
 # on with a token of the GitHub App "philglov-dependabot-merge" instead, as the publisher App does (0021): GitHub then
@@ -14,6 +14,11 @@ on:
 
 permissions:
   contents: read
+
+# A new push to the branch starts a new run, which takes over from the one still waiting for Test.
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 defaults:
   run:
@@ -51,12 +56,14 @@ jobs:
     # read it, so those pull requests are merged by hand. Dependabot lists every package it updates in the body.
     if: >-
       (needs.meta.outputs.update-type == 'version-update:semver-patch' ||
-      needs.meta.outputs.update-type == 'version-update:semver-minor') &&
+      needs.meta.outputs.update-type == 'version-update:semver-minor' ||
+      needs.meta.outputs.update-type == 'version-update:semver-major') &&
       (needs.meta.outputs.ecosystem == 'npm_and_yarn' || needs.meta.outputs.ecosystem == 'github_actions') &&
       !contains(github.event.pull_request.body, 'create-github-app-token') &&
       !contains(github.event.pull_request.body, 'fetch-metadata')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # The App's token lasts one hour.
+    timeout-minutes: 55
     steps:
       - id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -68,8 +75,30 @@ jobs:
           # A GitHub Actions update changes .github/workflows/, which GitHub may refuse to merge without it.
           permission-workflows: write
       # Test, required by the ruleset "Protect main", still decides when the merge happens.
-      - name: Turn on auto-merge (merge commit)
+      # GitHub sometimes tries the merge a few seconds after Test ends, still reads Test as "in progress", refuses and
+      # turns auto-merge off for good (#86, #87, #92). So this step stays until the merge and turns it on again after
+      # that refusal only: auto-merge turned off by a person stays off.
+      - name: Turn on auto-merge (merge commit) and keep it on until the merge
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --merge "$PR_URL"
+          QUERY: >-
+            query($url: URI!) { resource(url: $url) { ... on PullRequest {
+            state
+            autoMergeRequest { enabledAt }
+            timelineItems(last: 1, itemTypes: [AUTO_MERGE_DISABLED_EVENT]) {
+            nodes { ... on AutoMergeDisabledEvent { reasonCode } } } } } }
+          STATE: >-
+            .data.resource | if .state != "OPEN" then "closed" elif .autoMergeRequest then "on"
+            else .timelineItems.nodes[0].reasonCode end
+        run: |
+          gh pr merge --auto --merge "$PR_URL"
+          for _ in $(seq 100); do
+            sleep 30
+            state="$(gh api graphql -f query="$QUERY" -f url="$PR_URL" --jq "$STATE")" || continue
+            case "$state" in
+              on) ;;
+              repository_rule_violation) gh pr merge --auto --merge "$PR_URL" ;;
+              *) echo "Nothing left to do: $state"; exit 0 ;;
+            esac
+          done
