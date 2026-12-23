@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fixtureContent } from "./content.ts";
 
 interface Recorded {
@@ -53,11 +53,19 @@ export async function githubFetch(state: FakeGitHub, request: Request, history?:
   const path = /^\/repos\/[^/]+\/[^/]+\/contents\/(.+)$/.exec(pathname)?.[1];
   if (path && method === "GET") {
     const ref = url.searchParams.get("ref") ?? "main";
+    const onDisk = new URL(path.replace(/^src\/content\//, ""), fixtureContent);
+    const isFolder = existsSync(onDisk) && statSync(onDisk).isDirectory();
+    if (isFolder) {
+      const set = Object.keys(state.files).filter((f) => f.startsWith(`${path}/`) && !f.includes("@"));
+      const names = new Set([...readdirSync(onDisk), ...set.map((f) => f.slice(path.length + 1))]);
+      return json(
+        200,
+        [...names].map((name) => ({ name })),
+      );
+    }
     try {
-      const text =
-        ref === "main"
-          ? (state.files[path] ?? readFileSync(new URL(path.replace(/^src\/content\//, ""), fixtureContent), "utf8"))
-          : state.files[`${path}@${ref}`];
+      // A branch has what main has, until something else is written on it.
+      const text = state.files[`${path}@${ref}`] ?? state.files[path] ?? readFileSync(onDisk, "utf8");
       if (text !== undefined)
         return json(200, {
           sha: createHash("sha1").update(text).digest("hex"),

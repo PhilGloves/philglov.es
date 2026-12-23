@@ -1,5 +1,5 @@
 /** getStaticPaths helpers for the four dynamic routes (entries and pages, journal, photos), shared by en and it. */
-import { getPages, getSeries, getSlots } from "./collections.ts";
+import { getNow, getPages, getSeries, getSlots } from "./collections.ts";
 import { otherLocale, pageCount, slugOf, type Locale } from "./entries.ts";
 
 /** /<slug> and /it/<slug>: journal entries and standalone pages (about, now, rights, privacy). */
@@ -16,6 +16,12 @@ export async function slugPaths(locale: Locale) {
       return { params: { slug }, props: { kind: "page" as const, slug, page, hasTwin: twins.has(slug) } };
     }),
   ];
+}
+
+/** /now/archive and /it/now/archivio, built only when there is a past version (decision 0055). */
+export async function nowArchivePaths(locale: Locale) {
+  const archive = locale === "en" ? "archive" : "archivio";
+  return (await getNow(locale)).length > 1 ? [{ params: { archive } }] : [];
 }
 
 /** /journal, /journal/page/2 … */

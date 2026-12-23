@@ -66,3 +66,16 @@ draft under Drafts to start again from the published text.
 
 A file the page cannot keep exactly (a title over several lines, for example) is not opened here: edit it on the
 laptop.
+
+## Updating Now
+
+Open `/admin`, then **Now** (`/admin/now`). The form has the current Now, English and Italian, and needs both
+(decision [0055](decisions/0055-now-archive.md)).
+
+- **New now**: you are doing something else. It publishes both texts with today's date, and the version before moves to
+  the archive (`/now/archive`, `/it/now/archivio`). Once a day: the second time, the page tells you to use Fix current.
+- **Fix current**: a typo. It changes the current version, keeps its date and adds nothing to the archive.
+
+Here one Enter does not start a new line, as it does in an entry: leave an empty line for a new paragraph. The page's
+description for search engines is taken from your first sentences. It goes live by itself like an entry, and is listed
+under "On their way" until then. There are no drafts: write longer texts elsewhere and paste them in.

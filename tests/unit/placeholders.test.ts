@@ -14,13 +14,13 @@ test("the gate reads the pages of the pages folder and the home pages, and nothi
   const files = gapPages(pagesDir).map((p) => p.file);
   assert.deepEqual(files, [
     "about.html",
-    "now.html",
     "privacy.html",
     "rights.html",
     "it/about.html",
-    "it/now.html",
     "it/privacy.html",
     "it/rights.html",
+    "now.html",
+    "it/now.html",
     "index.html",
     "it.html",
   ]);

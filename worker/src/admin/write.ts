@@ -60,10 +60,10 @@ import { adminPage, when } from "./layout.ts";
 import { NOTICES } from "./moderation.ts";
 import { MAX_PHOTO } from "./upload.ts";
 
-const LANG_NAME: Record<Lang, string> = { en: "English", it: "Italian" };
+export const LANG_NAME: Record<Lang, string> = { en: "English", it: "Italian" };
 /** Each language in its own name, as the language choices show it. */
 const OWN_NAME: Record<Lang, string> = { en: "English", it: "Italiano" };
-const LANGS: readonly Lang[] = ["en", "it"];
+export const LANGS: readonly Lang[] = ["en", "it"];
 const other = (lang: Lang): Lang => (lang === "en" ? "it" : "en");
 const asLang = (value: string | null): Lang => (value === "it" ? "it" : "en");
 
@@ -121,7 +121,7 @@ interface Twin {
 /** The branch of a publisher pull request for this file (worker/src/github.ts names it). */
 const branchFor = (lang: Lang, slug: string): RegExp => new RegExp(`^publish/${lang}-${slug}-[0-9]{14}$`);
 
-const publications = (env: Env): Promise<OpenPublication[] | null> =>
+export const publications = (env: Env): Promise<OpenPublication[] | null> =>
   githubConfigured(env)
     ? openPublications(env).catch((error: unknown) => {
         log("publications unavailable", error);
@@ -261,7 +261,7 @@ function photoItem(id: string, photo?: PhotoRef, hint?: PhotoRef, hintLang?: Lan
  * the text box say so, and how to write a link, without opening the cheat sheet, which repeats them.
  */
 const LINE_HINT = "Enter: new line. Empty line: new paragraph.";
-const LINK_HINT = html`Link: <code>[words](https://address)</code>`;
+export const LINK_HINT = html`Link: <code>[words](https://address)</code>`;
 
 const CHEAT_SHEET = html`<details class="cheat">
   <summary>Markdown cheat sheet</summary>
@@ -344,7 +344,7 @@ function publishedList(entries: readonly Entry[], query: string): Safe {
 }
 
 /** The publisher's pull requests that are not merged yet: on their way, or (after 15 minutes) needing a look. */
-function goingLive(open: OpenPublication[] | null, now: number): Safe {
+export function goingLive(open: OpenPublication[] | null, now: number): Safe {
   if (open === null) return html`<p class="fine muted">Could not ask GitHub which entries are still on their way.</p>`;
   if (!open.length) return html``;
   return html`<h2 class="admin-title" id="going-live">On their way</h2>
@@ -779,7 +779,7 @@ async function saveDraft(env: Env, input: EntryInput, draftId: string, baseSha: 
   return id;
 }
 
-const stamp = (d: Date): string => d.toISOString().replace(/[-:T]/g, "").slice(0, 14);
+export const stamp = (d: Date): string => d.toISOString().replace(/[-:T]/g, "").slice(0, 14);
 
 /**
  * One Publish of an entry file at a time (final review T2-03): two taps arrive together, and each would find no
@@ -802,7 +802,7 @@ export async function claim(env: Env, path: string, wait = CLAIM_WAIT): Promise<
   }
 }
 
-const BLOB_SHA = /^[0-9a-f]{40}$/;
+export const BLOB_SHA = /^[0-9a-f]{40}$/;
 
 /**
  * The entry was changed on GitHub (or by another Publish) after it was opened here. A draft keeps the version it was
@@ -982,9 +982,7 @@ export async function writeAction(env: Env, identity: Identity, form: URLSearchP
 
     const kind = isEdit ? "Edit" : twin ? `${LANG_NAME[input.lang]} version of` : "New entry";
     const pr = await openPullRequest(env, {
-      path,
-      text,
-      sha: same?.sha,
+      files: [{ path, text, sha: same?.sha }],
       branch: `publish/${input.lang}-${input.slug}-${stamp(now)}`,
       title: `${kind} ${input.lang}/${input.slug}: ${input.title}`,
       body: [

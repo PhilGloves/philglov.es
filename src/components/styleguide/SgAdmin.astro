@@ -1,7 +1,8 @@
 ---
 /**
  * /admin: moderation queue and write-from-phone form. Phone first, large targets, thick borders. Two heads (0048):
- * the slim bar on /admin (two-digit counts, the widest a phone row must hold) and, on /admin/write, one link back.
+ * the slim bar on /admin (two-digit counts, the widest a phone row must hold) and, on /admin/write and /admin/now, one
+ * link back.
  */
 import Arrow from "../Arrow.astro";
 
@@ -27,6 +28,9 @@ const id = (name: string) => `sg-${theme}-ad-${name}`;
         </li>
         <li>
           <a href="#sg-top">Write</a>
+        </li>
+        <li>
+          <a href="#sg-top">Now</a>
         </li>
       </ul>
     </div>

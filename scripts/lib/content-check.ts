@@ -7,6 +7,7 @@
  * the disk; tests/unit/content-check.test.ts feeds it deliberately broken sets.
  */
 import { parseFrontmatter } from "astro/markdown";
+import { isoDate } from "../../src/lib/dates.ts";
 
 export interface ContentFile {
   /** "journal/it/alps.md" or "pages/en/about.md", relative to src/content. */
@@ -41,11 +42,13 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 interface Parsed {
   path: string;
-  collection: "journal" | "pages";
+  collection: "journal" | "pages" | "now";
   folder: string;
   slug: string;
   lang?: string;
   originalLang?: string;
+  /** YYYY-MM-DD; the Now versions are named by it. */
+  date?: string;
   body: string;
 }
 
@@ -63,7 +66,8 @@ export function frontMatter(text: string): { data: Record<string, unknown>; body
 export function parseFile(file: ContentFile): (Parsed & { error?: string }) | undefined {
   const parts = file.path.split("/");
   const [collection, folder, name] = parts;
-  if ((collection !== "journal" && collection !== "pages") || !folder || !name || parts.length !== 3) return undefined;
+  if (collection !== "journal" && collection !== "pages" && collection !== "now") return undefined;
+  if (!folder || !name || parts.length !== 3) return undefined;
   const parsed: Parsed & { error?: string } = {
     path: file.path,
     collection,
@@ -85,6 +89,8 @@ export function parseFile(file: ContentFile): (Parsed & { error?: string }) | un
   const originalLang = text("originalLang");
   if (lang) parsed.lang = lang;
   if (originalLang) parsed.originalLang = originalLang;
+  const date = data["date"] instanceof Date ? data["date"] : new Date(text("date") ?? "");
+  if (!Number.isNaN(date.getTime())) parsed.date = isoDate(date);
   return parsed;
 }
 
@@ -131,6 +137,9 @@ export function checkContent(files: readonly ContentFile[], portrait?: Portrait)
     if (!SLUG.test(p.slug)) problems.push(`${here}: slug "${p.slug}" must be lowercase ASCII with hyphens`);
     if (p.collection === "journal" && RESERVED_SLUGS.includes(p.slug))
       problems.push(`${here}: "${p.slug}" is a reserved slug`);
+    // The name decides which version is the current one, and the date line is what the page shows (0055).
+    if (p.collection === "now" && !p.error && p.date !== p.slug)
+      problems.push(`${here}: the file name must be its date, YYYY-MM-DD, the same as its date line`);
     if (p.collection === "pages" && p.slug === "about" && !p.error && !p.body.trim())
       problems.push(`${here}: the About text (the body, under the front matter) is empty`);
     byKey.set(`${p.collection}/${p.folder}/${p.slug}`, p);
@@ -150,6 +159,10 @@ export function checkContent(files: readonly ContentFile[], portrait?: Portrait)
     if (!p.lang || !p.originalLang || p.lang !== p.folder) continue;
     const otherFolder = p.folder === "en" ? "it" : "en";
     const twin = byKey.get(`${p.collection}/${otherFolder}/${p.slug}`);
+    if (p.collection === "now" && !twin) {
+      problems.push(`now/${otherFolder}/${p.slug}.md: missing; every Now version needs both languages`);
+      continue;
+    }
     if (p.lang !== p.originalLang) {
       if (!twin) {
         problems.push(

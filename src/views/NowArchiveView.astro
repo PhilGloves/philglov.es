@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+/**
+ * The past versions of Now, newest first (decision 0055): /now/archive and /it/now/archivio. Each one is a section
+ * with the days it was current and its whole text.
+ */
+import { t, type Locale } from "../i18n";
+import { getNow } from "../lib/collections.ts";
+import { displayDate, isoDate } from "../lib/dates.ts";
+import { archivedHtml, nowArchivePath, pastVersions } from "../lib/now.ts";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const past = pastVersions(await getNow(locale));
+---
+
+<BaseLayout
+  locale={locale}
+  path={nowArchivePath(locale)}
+  current="now"
+  title={t(locale, "nowArchiveTitle")}
+  description={t(locale, "nowArchiveDescription")}
+>
+  <div class="page">
+    <div class="g hero hero--inner">
+      <h1 class="state">{t(locale, "nowArchiveTitle")}</h1>
+    </div>
+
+    {past.map(({ version, from, to }) => (
+      <div class="g sec">
+        <div class="lab">
+          <h2>
+            <time datetime={isoDate(from)}>{displayDate(locale, from, true)}</time> -{" "}
+            <time datetime={isoDate(to)}>{displayDate(locale, to, true)}</time>
+          </h2>
+        </div>
+        <div class="con">
+          <div class="prose" set:html={archivedHtml(version.rendered?.html ?? "", isoDate(from))} />
+        </div>
+      </div>
+    ))}
+  </div>
+</BaseLayout>

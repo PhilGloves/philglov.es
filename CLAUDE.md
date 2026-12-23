@@ -300,6 +300,12 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   `homeDescription` is the owner's new sentence; `data-nosnippet` on the hero and the Journal section of `/` and `/it`
   only; a real space between pieces CSS sets side by side (caption lines, the hidden name, name and domain, markers,
   label, previous/next), so extracted text never runs words together. No baseline changed.
+- 2026-12-22: Now has dated versions ([0055](docs/decisions/0055-now-archive.md)): `src/content/now/{en,it}/YYYY-MM-DD.md`, both
+  languages always (the content check fails otherwise); the newest is the current Now (`getNow()`, and the page `now`
+  in `getPages()`), the older ones are on `/now/archive` and `/it/now/archivio`, built and linked only when there is one.
+  `/admin/now` publishes "New now" (today's two files) or "Fix current" (the newest two) in one pull request that
+  merges by itself; the guard and the fast scope take those paths too. The admin links are 18 px, 20 px apart, so the row
+  with "Now" stays on one line at 390 px.
 - 2026-12-22: Dependabot majors merge by themselves too ([0049](docs/decisions/0049-dependabot-auto-merge.md),
   addendum), npm and GitHub Actions; only updates of the workflow's own two actions and of Playwright (its own Dependabot
   group, with a comment for the owner) stay manual, and Astro majors are not opened. The job "Turn on auto-merge" waits for the merge and turns auto-merge on again when GitHub drops it because it
@@ -311,7 +317,8 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
 ```
 src/content.config.ts        zod schemas: journal, pages, photos (the contract)
 src/content/journal/{en,it}/  entries; file name = slug; twins share a name
-src/content/pages/{en,it}/    about, now, rights, privacy …
+src/content/pages/{en,it}/    about, rights, privacy …
+src/content/now/{en,it}/      the versions of Now, YYYY-MM-DD.md; the newest is the current one (0055)
 src/content/photos/<series>/photos.json
 src/pages/                    routes (en at /, it under /it)
 src/layouts/ src/components/  one Astro component per piece of UI
@@ -494,13 +501,14 @@ components, utilities`; every colour, size and space comes from `tokens.css`; no
 - Never log names, emails, comment text or IP addresses. The Worker logs only through `worker/src/log.ts` (fixed
   event names). Never put personal data in a URL: Workers Logs record URLs.
 - Worker output: text into pages only via `Parts`/HTMLRewriter `html: false`; admin markup only via the escaping
-  `html` template. The admin scripts are served from `/admin/write.js` and `/admin/moderation.js` behind Access,
+  `html` template. The admin scripts are served from `/admin/write.js`, `/admin/now.js` and `/admin/moderation.js` behind Access,
   never from `/_assets/`; each admin page loads only its own. The admin head (0048): `.admin-bar` on every page but
-  `/admin/write`, which has only `.admin-back` (one link to `/admin`); both are `<nav aria-label="Admin">`, neither sticky. Background admin requests get JSON, always 200, never
+  `/admin/write` and `/admin/now`, which have only `.admin-back` (one link to `/admin`); both are `<nav aria-label="Admin">`, neither sticky. Background admin requests get JSON, always 200, never
   HTML (0020).
 - Publisher pull requests auto-merge, so the step "Publisher pull requests change entry files only" in `ci.yml` is a
   security boundary: keep it inline in the Test job, keep `PUBLISHER` in `worker/src/github.ts` equal to its login, and
-  never give the GitHub App the Workflows permission (0021). No view transitions (`tests/unit/css.test.ts`).
+  never give the GitHub App the Workflows permission (0021). It takes journal entries and `src/content/now/{en,it}/YYYY-MM-DD.md`,
+  added or modified, and nothing else (0055). No view transitions (`tests/unit/css.test.ts`).
 - One pull request per entry file (0036): Publish lists the publisher's open pull requests and never opens a second
   one for a file that has one; it holds the `publishing` row while it opens one and removes it in `finally`. Keep
   both. The write page disables its buttons only after the submit event, so the button pressed is still sent.
@@ -509,6 +517,9 @@ components, utilities`; every colour, size and space comes from `tokens.css`; no
   title or description line whose value changed (`editedEntryMarkdown`) and refuses, with a message, a file whose
   title or description it cannot read exactly. Keep both; `tests/unit/frontmatter.test.ts` holds the reader to
   Astro's parser.
+- Now (0055): a file's name is its `date`; never edit an older version, never add one in one language only. `/admin/now`
+  works out the description from the text (`summaryOf()`), opens one pull request at a time (lock row
+  `src/content/now`) and has no drafts. The archive's addresses are the one pair whose slug differs: `twinPath()`.
 - One entry, two languages on the phone (0029): `/admin/write?edit=1&slug=&lang=` is the entry in that language (its
   edit form, or the form that writes it from the other); photos of a version are the other's stored keys, never a
   second upload; a version's Publish waits until the other is on `main` (the content check refuses a translation
@@ -528,7 +539,7 @@ put`; non-secret config as per-env vars in `wrangler.jsonc` (`secrets.required` 
 - No long dashes (0032): the site's own text never contains an en dash or an em dash, as a character, entity or escape.
   Use a plain hyphen: " - " between words, "300-400" in ranges. Arrows and "·" are fine. `tests/unit/no-long-dashes.test.ts`
   reads every text file under `src`, `worker/src`, `scripts` and `public`, code comments included; the owner's journal
-  entries and photo series are his text and are not checked.
+  entries, versions of Now and photo series are his text and are not checked.
 - Line breaks in entries (0037): Markdown stays on Astro's default processor, Sätteri; `entryLineBreaks()` in
   `astro.config.ts` stops the build on any other. Its plugin turns a line end in a text node of a journal entry into a
   `break`, and touches nothing else (headings, code, HTML, pages). Feeds and descriptions come from the front matter,

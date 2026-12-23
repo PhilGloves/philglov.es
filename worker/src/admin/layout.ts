@@ -1,10 +1,10 @@
-/** The admin page shell: site stylesheet, the admin bar (on /admin/write only a link back to /admin, 0048), phone-first
- * markup from /styleguide (Admin). */
+/** The admin page shell: site stylesheet, the admin bar (on /admin/write and /admin/now only a link back to /admin,
+ * 0048), phone-first markup from /styleguide (Admin). */
 import { adminHeaders } from "../headers.ts";
 import { html, Safe } from "../html.ts";
 import { manifest } from "../manifest.ts";
 
-export type Section = "comments" | "reports" | "write";
+export type Section = "comments" | "reports" | "write" | "now";
 
 export interface Counts {
   comments: number;
@@ -19,7 +19,7 @@ export async function adminPage(
     counts?: Counts;
     body: Safe;
     /** Each admin page loads at most its own script, served by the Worker behind Access. */
-    script?: "write" | "moderation";
+    script?: "write" | "moderation" | "now";
     status?: number;
   },
 ): Promise<Response> {
@@ -41,7 +41,7 @@ export async function adminPage(
       </head>
       <body class="admin">
         ${
-          options.current === "write"
+          options.current === "write" || options.current === "now"
             ? html`<nav class="admin-back" aria-label="Admin">
               <a href="/admin"
                 ><svg class="arr arr--left" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
@@ -63,7 +63,7 @@ export async function adminPage(
                     "/admin#reports",
                     counts ? html`Reports (<span data-count="reports">${counts.reports}</span>)` : "Reports",
                   )}
-                  ${nav("write", "/admin/write", "Write")}
+                  ${nav("write", "/admin/write", "Write")} ${nav("now", "/admin/now", "Now")}
                 </ul>
               </nav>
             </div>`

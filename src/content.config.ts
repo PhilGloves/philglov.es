@@ -52,16 +52,24 @@ const journal = defineCollection({
     .strict(),
 });
 
-/** About, Now, Rights, Privacy and other standalone pages. */
+const pageSchema = z
+  .object({
+    ...languageFields,
+    tags: legacyTags,
+    comments: z.boolean().default(false),
+  })
+  .strict();
+
+/** About, Rights, Privacy and other standalone pages. */
 const pages = defineCollection({
   loader: glob({ base: `./${folders.pages}`, pattern: "{en,it}/*.md" }),
-  schema: z
-    .object({
-      ...languageFields,
-      tags: legacyTags,
-      comments: z.boolean().default(false),
-    })
-    .strict(),
+  schema: pageSchema,
+});
+
+/** The versions of Now, YYYY-MM-DD.md in each language: the newest is /now, the older ones its archive (0055). */
+const now = defineCollection({
+  loader: glob({ base: `./${folders.now}`, pattern: "{en,it}/*.md" }),
+  schema: pageSchema,
 });
 
 const bilingual = z.object({ en: z.string().trim().min(1), it: z.string().trim().min(1) }).strict();
@@ -128,4 +136,4 @@ const photos = defineCollection({
     .strict(),
 });
 
-export const collections = { journal, pages, photos };
+export const collections = { journal, pages, now, photos };

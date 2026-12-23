@@ -1,9 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MODERATION_SCRIPT, WRITE_SCRIPT } from "../../worker/src/admin/client.ts";
+import { MODERATION_SCRIPT, NOW_SCRIPT, WRITE_SCRIPT } from "../../worker/src/admin/client.ts";
 
 // The admin scripts are served from strings (worker/src/admin/client.ts), so no build step checks them.
-const scripts = { "/admin/write.js": WRITE_SCRIPT, "/admin/moderation.js": MODERATION_SCRIPT };
+const scripts = {
+  "/admin/write.js": WRITE_SCRIPT,
+  "/admin/moderation.js": MODERATION_SCRIPT,
+  "/admin/now.js": NOW_SCRIPT,
+};
 
 for (const [path, script] of Object.entries(scripts))
   test(`${path} parses, and builds the DOM without innerHTML or eval`, () => {

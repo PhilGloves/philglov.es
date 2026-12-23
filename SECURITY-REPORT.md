@@ -99,6 +99,10 @@ by design, accepted, or hardening only.
   before and pass after; the condition is pinned by the test.
 - **Residual (owner):** once the owner pushes again to a branch the App pushed to, the guard no longer runs for it; the
   App can still create any branch, and every secret is a repository secret. Owner checklist items 5 and 6 close this.
+- **Wider scope since 2026-12-22** ([0055](docs/decisions/0055-now-archive.md)): the guard and the fast content scope also
+  take `src/content/now/(en|it)/YYYY-MM-DD.md`, added or modified, as plain files (mode 100644). Deletes, renames, links,
+  executables and every other path under `src/content` still fail. What a stolen key could newly do is change the text of
+  Now, under the same page check as an entry (M-1).
 
 ### M-3 — A stolen `/admin` session publishes to the live site (owner settings)
 

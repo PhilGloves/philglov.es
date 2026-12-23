@@ -10,9 +10,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { render } from "astro:content";
 import site from "../data/site.json" with { type: "json" };
 import { t, tf, type Locale } from "../i18n";
-import { type PageEntry } from "../lib/collections.ts";
+import { getNow, type PageEntry } from "../lib/collections.ts";
 import { displayDate } from "../lib/dates.ts";
 import { pathFor } from "../lib/entries.ts";
+import { nowArchivePath } from "../lib/now.ts";
 import { SIZES } from "../lib/photo-sizes.ts";
 import { portraitAlt, portraitImage, portraitKey } from "../lib/portrait.ts";
 import { personJsonLd } from "../lib/seo.ts";
@@ -31,6 +32,7 @@ const current = slug === "now" || slug === "about" ? slug : undefined;
 const isAbout = slug === "about";
 // About and Now carry no "originally written in" label (decision 0023); the legal pages and entries do.
 const showLabel = !(isAbout || slug === "now");
+const hasArchive = slug === "now" && (await getNow(locale)).length > 1;
 const email = site.contactEmail;
 const isRealEmail = /^[^@\s[\]]+@[^@\s[\]]+\.[^@\s[\]]+$/.test(email);
 ---
@@ -76,6 +78,11 @@ const isRealEmail = /^[^@\s[\]]+@[^@\s[\]]+\.[^@\s[\]]+$/.test(email);
         </div>
         {slug === "now" && (
           <p class="updated">{tf(locale, "nowUpdated", { date: displayDate(locale, page.data.date) })}</p>
+        )}
+        {hasArchive && (
+          <p class="updated">
+            <a href={nowArchivePath(locale)}>{t(locale, "nowArchiveLink")}</a>
+          </p>
         )}
       </div>
     </div>

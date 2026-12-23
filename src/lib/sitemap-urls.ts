@@ -5,6 +5,7 @@
 import { isoDate } from "./dates.ts";
 import { journalPath, pageCount, pathFor, slugOf, type Locale, type Slot } from "./entries.ts";
 import type { EntryLike } from "./entries.ts";
+import { nowArchivePath } from "./now.ts";
 import { absolute } from "./seo.ts";
 import type { SitemapUrl } from "./xml.ts";
 
@@ -12,9 +13,16 @@ export interface SitemapContent<E extends EntryLike> {
   slots: readonly Slot<E>[];
   pages: readonly { id: string; data: { lang: Locale } }[];
   series: readonly { slug: string; photos: readonly { id: string }[] }[];
+  /** Now has a past version, and so an archive page (decision 0055). */
+  nowArchive?: boolean;
 }
 
-export function sitemapUrls<E extends EntryLike>({ slots, pages, series }: SitemapContent<E>): SitemapUrl[] {
+export function sitemapUrls<E extends EntryLike>({
+  slots,
+  pages,
+  series,
+  nowArchive = false,
+}: SitemapContent<E>): SitemapUrl[] {
   const urls: SitemapUrl[] = [];
   const pair = (enPath: string, itPath: string, lastmod?: string): SitemapUrl[] => [
     {
@@ -53,6 +61,8 @@ export function sitemapUrls<E extends EntryLike>({ slots, pages, series }: Sitem
     if (langs.has("en") && langs.has("it")) urls.push(...both(`/${slug}`));
     else for (const lang of langs) urls.push({ loc: absolute(pathFor(lang, `/${slug}`)) });
   }
+
+  if (nowArchive) urls.push(...pair(nowArchivePath("en"), nowArchivePath("it")));
 
   for (const s of series) {
     urls.push(...both(`/photos/${s.slug}`));

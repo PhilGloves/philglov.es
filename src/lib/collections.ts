@@ -4,19 +4,29 @@
  */
 import { getCollection, type CollectionEntry } from "astro:content";
 import { buildSlots, slugOf, type Locale, type Slot } from "./entries.ts";
+import { newestFirst } from "./now.ts";
 import { records } from "./photo-meta.ts";
 
 export type JournalEntry = CollectionEntry<"journal">;
-export type PageEntry = CollectionEntry<"pages">;
+export type NowEntry = CollectionEntry<"now">;
+export type PageEntry = CollectionEntry<"pages"> | NowEntry;
 export type PhotoSeries = CollectionEntry<"photos">;
 
 export const getSlots = async (): Promise<Slot<JournalEntry>[]> => buildSlots(await getCollection("journal"));
 
 export async function getPage(locale: Locale, slug: string): Promise<PageEntry | undefined> {
-  return (await getCollection("pages")).find((p) => p.data.lang === locale && slugOf(p.id) === slug);
+  return (await getPages()).find((p) => p.data.lang === locale && slugOf(p.id) === slug);
 }
 
-export const getPages = async (): Promise<PageEntry[]> => getCollection("pages");
+/** The versions of Now in one language, newest first: the first is the current one (decision 0055). */
+export const getNow = async (locale: Locale): Promise<NowEntry[]> =>
+  newestFirst((await getCollection("now")).filter((v) => v.data.lang === locale));
+
+/** The standalone pages, the current Now among them as the page "now". */
+export async function getPages(): Promise<PageEntry[]> {
+  const current = [(await getNow("en"))[0], (await getNow("it"))[0]].flatMap((v) => v ?? []);
+  return [...(await getCollection("pages")), ...current.map((v) => ({ ...v, id: `${v.data.lang}/now` }))];
+}
 
 export interface Photo {
   series: string;

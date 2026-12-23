@@ -35,15 +35,15 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     # The full QA matrix (tests/e2e/qa, decision 0022) takes about 20 minutes on a fast laptop, more on a runner.
-    # A change that only touches journal entries runs the fast scope instead (step "How much to test").
+    # A change that only touches journal entries or Now runs the fast scope instead (step "How much to test").
     timeout-minutes: 60
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Publisher pull requests auto-merge (decision 0021), so this job, the required check, proves they change
-      # entry files and nothing else. Written inline on purpose: the GitHub App has no Workflows permission and
-      # cannot change this file. On a pull request the checkout is the merge commit; its first parent is main, so
+      # entry files or versions of Now (decision 0055) and nothing else. Written inline on purpose: the GitHub App has
+      # no Workflows permission and cannot change this file. On a pull request the checkout is the merge commit; its first parent is main, so
       # the diff below is exactly what merging would change. The App can also push to another author's branch
       # (Contents: write), so the step runs too when the App made the push or the re-run (decision 0030). Every
       # change must be a plain file (mode 100644): a symbolic link at an entry's path would make the build read
@@ -60,17 +60,17 @@ jobs:
           bad=0
           while IFS=$'\t' read -r meta path; do
             read -r _ mode _ _ status <<< "$meta"
-            if [[ "$status" =~ ^[AM]$ && "$mode" == 100644 && "$path" =~ ^src/content/journal/(en|it)/[a-z0-9]+(-[a-z0-9]+)*\.md$ ]]; then
+            if [[ "$status" =~ ^[AM]$ && "$mode" == 100644 && ( "$path" =~ ^src/content/journal/(en|it)/[a-z0-9]+(-[a-z0-9]+)*\.md$ || "$path" =~ ^src/content/now/(en|it)/[0-9]{4}-[0-9]{2}-[0-9]{2}\.md$ ) ]]; then
               echo "ok: $status $path"
             else
-              echo "::error::Publisher pull requests may only add or change src/content/journal/{en,it}/<slug>.md as plain files, not: $status $mode $path"
+              echo "::error::Publisher pull requests may only add or change src/content/journal/{en,it}/<slug>.md and src/content/now/{en,it}/YYYY-MM-DD.md as plain files, not: $status $mode $path"
               bad=1
             fi
           done <<< "$changes"
           exit "$bad"
       # One required check, "Test" (ruleset "Protect main"), so the split lives inside this job. A change that only
-      # adds or edits journal entries (what the phone publishes, and a laptop entry too) runs lint and the site's own
-      # build with its checks: the content check, html-validate, the photo rights and the smoke test of every page.
+      # adds or edits journal entries or versions of Now (what the phone publishes, and a laptop entry too) runs lint
+      # and the site's own build with its checks: the content check, html-validate, the photo rights and the smoke test of every page.
       # The suites run on the fixtures (decision 0033), which such a change does not touch. Anything else, and every
       # other trigger, runs everything: the test build and every suite on it, then the site's build as above.
       - name: How much to test
@@ -80,13 +80,13 @@ jobs:
           if git fetch --no-tags --quiet --depth=2 origin "$GITHUB_SHA" 2>/dev/null; then
             # One line per change, "<new mode> <path>": only plain files (100644) at an entry's path are content.
             files="$(git diff --raw --no-abbrev --no-renames HEAD^1 HEAD 2>/dev/null | sed -E 's/^:[0-7]+ ([0-7]+) [^\t]*\t/\1 /' || true)"
-            if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '^100644 src/content/journal/(en|it)/[a-z0-9]+(-[a-z0-9]+)*\.md$'; then
+            if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '^100644 src/content/(journal/(en|it)/[a-z0-9]+(-[a-z0-9]+)*|now/(en|it)/[0-9]{4}-[0-9]{2}-[0-9]{2})\.md$'; then
               scope=content
             fi
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           if [ "$scope" = content ]; then
-            echo "Scope: entries only, so the fast scope (lint; the site's build with its content check, html-validate, photo rights and smoke test)." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Scope: entries or Now only, so the fast scope (lint; the site's build with its content check, html-validate, photo rights and smoke test)." | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "Scope: full (typecheck; on the fixtures: unit, Worker, QA matrix, visual, Firefox and WebKit, Lighthouse, production-mode checks, the empty site; then the site's build and smoke test)." | tee -a "$GITHUB_STEP_SUMMARY"
           fi

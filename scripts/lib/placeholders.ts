@@ -3,7 +3,7 @@
  * launch gate (`tests/e2e/qa/launch.spec.ts`, `pnpm test:launch`) fails on every one it finds, naming the page and the
  * text. Decision 0022, "Round 4".
  *
- * **Scope.** Only what the site itself leaves open: the pages in `src/content/pages` (About, Now, Privacy, Rights, both
+ * **Scope.** Only what the site itself leaves open: the pages in `src/content/pages` (About, Privacy, Rights) and Now (both
  * languages), what `src/data/site.json` puts on them (`contactEmail`, `city`), and the home page's "Based in …" line,
  * which carries the same city. Never a journal entry, a photo series or any listing of them: what the owner writes
  * there is text, and a bracket in it (`[sic]`, a quoted `[city]`) is never a gap.
@@ -54,8 +54,8 @@ export interface GapPage {
 }
 
 /**
- * The built pages the gate reads: one per file in `src/content/pages/<lang>` (a page added there is covered at once), and
- * the two home pages. Entries, the journal, photos, the 404 page and the styleguide are not in it.
+ * The built pages the gate reads: one per file in `src/content/pages/<lang>` (a page added there is covered at once), Now,
+ * and the two home pages. Entries, the journal, photos, the Now archive, the 404 page and the styleguide are not in it.
  */
 export function gapPages(pagesDir: URL): GapPage[] {
   const out: GapPage[] = [];
@@ -66,6 +66,8 @@ export function gapPages(pagesDir: URL): GapPage[] {
       if (f.endsWith(".md")) out.push({ file: `${lang === "it" ? "it/" : ""}${f.slice(0, -3)}.html`, markers: true });
     }
   }
+  // The current Now is the newest file of src/content/now, not in that folder (decision 0055).
+  out.push({ file: "now.html", markers: true }, { file: "it/now.html", markers: true });
   out.push({ file: "index.html", markers: false }, { file: "it.html", markers: false });
   return out;
 }
