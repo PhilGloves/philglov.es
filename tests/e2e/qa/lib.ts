@@ -63,14 +63,9 @@ const ARCHIVE: Record<string, string> = { "/now/archive": "/it/now/archivio", "/
 
 /** The other-language twin's path for pages that are not entries (home, journal, photos, series, photo). */
 export const swapLang = (path: string): string =>
-  (ARCHIVE[path] ?? // the one page whose address differs (decision 0055)
-  path === "/it")
-    ? "/"
-    : path === "/"
-      ? "/it"
-      : path.startsWith("/it/")
-        ? path.slice(3)
-        : `/it${path}`;
+  // The Now archive is the one page whose address differs (decision 0055).
+  ARCHIVE[path] ??
+  (path === "/it" ? "/" : path === "/" ? "/it" : path.startsWith("/it/") ? path.slice(3) : `/it${path}`);
 
 /**
  * Lines that are not the site's fault. Only the browser's own "Failed to load resource" line for the page that was
