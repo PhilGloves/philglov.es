@@ -78,3 +78,40 @@ App token and are not `GITHUB_TOKEN` permissions.
   Dependabot update that changes how a page is drawn, most often `@playwright/test` with its new Chromium, fails Test,
   so it no longer merges by itself: auto-merge stays on and waits for the owner, who accepts the new look on the
   Dependabot branch or closes the pull request (`docs/owner-playbook.md`, "A Dependabot pull request", step 5).
+
+## Addendum, 2026-12-22: majors too, and auto-merge kept on after GitHub's refusal
+
+Owner request. This replaces "patch or minor" above.
+
+**Majors merge by themselves too**, npm and GitHub Actions, when Test is green. Still by hand: updates of
+`actions/create-github-app-token` and `dependabot/fetch-metadata`, for the reason above. Astro majors are still not opened
+(`.github/dependabot.yml`). Test is now the only gate for a major: what it does not cover, nobody has checked.
+
+**Why #86 (`actions/setup-node`) did not merge.** GitHub turned its auto-merge off with "Repository rule violations
+found". The repository's rule evaluations (`gh api repos/PhilGloves/philglov.es/rulesets/rule-suites`) name the rule:
+ruleset "Protect main", `required_status_checks`, "Required status check "Test" is in progress". Test had ended 4
+seconds earlier. It is not about workflow files: the same refusal hit #87 and #92, both npm, 3 seconds after their
+Test. Those two merged later only because Dependabot had to rebase them, which ran this workflow again; #86 never
+needed a rebase, so it stayed open. The other rules passed, and the App's token was issued with the Workflows
+permission. GitHub does not try again after a refusal. On 2026-12-22 a re-run of #86's "Dependabot auto-merge" run,
+nothing else changed, merged it as the App: a pull request that edits `.github/workflows/` needs no other permission.
+
+**The fix.** The job "Turn on auto-merge" stays until the pull request is merged or closed, at most 50 minutes (its
+token lasts an hour), and reads its state every 30 seconds. If GitHub turned auto-merge off with the reason
+`repository_rule_violation`, it runs the same `gh pr merge --auto --merge` again. If a person turned it off, the job
+ends and leaves it off, so **Disable auto-merge** still holds an update back. The ruleset is unchanged. A new push
+cancels the waiting job (`concurrency`), and the App's key stays in this one job, which still runs no code of the pull
+request; its token now lives as long as the job waits.
+
+**Rejected.** Starting the workflow on `auto_merge_disabled`: the App is then the actor, not Dependabot, so the run
+does not get the Dependabot secrets, and the key would have to become an Actions secret too. A looser ruleset: Test is
+the gate.
+
+**#96** (nine development tools) was a different case: a red Test. `@playwright/test` 1.65.2 to 1.66.1 brings a new
+Chromium, which draws text differently, so the visual suite failed as [0052](0052-visual-suite-in-ci.md) intends, and
+it held back the other eight tools. The owner accepted the new baselines on its branch.
+
+**Playwright has its own Dependabot group and stays manual** (owner request, same day). The group `playwright` comes
+before `dev-tooling-minor`, so a browser update never blocks the other tools. The workflow does not turn on auto-merge
+for it, green or not; when the pull request opens it leaves a comment saying what a red visual check asks for. It is
+written with the App's token, so no job gets a write `GITHUB_TOKEN`.
