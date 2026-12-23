@@ -2136,6 +2136,7 @@
   }
 
   .admin-nav a {
+    font-size: var(--fs-18);
     font-weight: 600;
   }
 

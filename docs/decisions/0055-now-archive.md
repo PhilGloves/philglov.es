@@ -3,7 +3,7 @@
 Status: Accepted · 2026-12-22 · owner request. Builds on [0021](0021-publishing-goes-live.md) (publishing goes live by
 itself), [0035](0035-now-description.md) (Now starts with its text) and [0036](0036-one-publish-per-entry.md)
 (one pull request at a time). Widens the publisher guard of 0021 and [0030](0030-security-audit.md); amends
-[0048](0048-slim-admin-bar-writing-mode.md) (20 px between the links).
+[0048](0048-slim-admin-bar-writing-mode.md) (links at 18 px, 20 px apart: Linux and Android draw the words wider than Windows).
 
 **Context.** Now was one page file per language, which only a commit from a laptop could change, and an update erased
 what it said before.

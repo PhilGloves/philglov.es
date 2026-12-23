@@ -304,7 +304,7 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   languages always (the content check fails otherwise); the newest is the current Now (`getNow()`, and the page `now`
   in `getPages()`), the older ones are on `/now/archive` and `/it/now/archivio`, built and linked only when there is one.
   `/admin/now` publishes "New now" (today's two files) or "Fix current" (the newest two) in one pull request that
-  merges by itself; the guard and the fast scope take those paths too. The admin links are 20 px apart, so the row
+  merges by itself; the guard and the fast scope take those paths too. The admin links are 18 px, 20 px apart, so the row
   with "Now" stays on one line at 390 px.
 - 2026-12-22: Dependabot majors merge by themselves too ([0049](docs/decisions/0049-dependabot-auto-merge.md),
   addendum), npm and GitHub Actions; only updates of the workflow's own two actions and of Playwright (its own Dependabot
