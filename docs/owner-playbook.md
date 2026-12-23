@@ -218,7 +218,7 @@ secret put` for preview). With a new form key, a form already open in someone's 
    - Revoke: GitHub → Settings → Developer settings → **GitHub Apps** → `philglov-dependabot-merge` → **Edit** →
      **Private keys** → the key → **Delete**. Dependabot pull requests then wait for you, as before 0049.
    - Create and paste: `docs/setup.md` step 10c, steps 4 and 6 (a new key into the Dependabot secret, file deleted).
-   - Check: the next Dependabot patch or minor pull request shows "enabled auto-merge" (see "A Dependabot pull
+   - Check: the next Dependabot pull request shows "enabled auto-merge" (see "A Dependabot pull
      request").
 8. **A lost laptop.** It holds wrangler's login and perhaps photo originals. Change your Cloudflare password and sign
    out its other sessions (My Profile _(not checked)_), revoke the laptop's R2 token (list 3), and check GitHub →
@@ -230,18 +230,20 @@ step 7).
 ## A Dependabot pull request
 
 Every week Dependabot opens pull requests that update a package (`Bump astro from 7.4.8 to 7.4.12`) or a GitHub
-Action. They get no preview. The guide's rule: merge only when Test is green; a major version gets its own pull
-request and a full QA run. Since decision 0049 (once `docs/setup.md` step 10c is done) an ordinary update merges by
-itself when Test is green; you act only on the others.
+Action. They get no preview. The guide's rule: merge only when Test is green. Since decision 0049 every update, a major
+one included, merges by itself when Test is green; you act only on the exceptions. Astro majors are never opened: step 6.
 
-1. Read the title: `from A.B.C to X.Y.Z`. Only the last number changed, or the middle one: an ordinary update. The first
-   number changed (`7.4.12 to 8.0.0`): a major one, step 6.
-   - **Ordinary:** a minute after it opens, the pull request's timeline shows `philglov-dependabot-merge` **enabled
+1. Look at the pull request's timeline.
+   - **By itself:** a minute after it opens, the pull request's timeline shows `philglov-dependabot-merge` **enabled
      auto-merge**, and its checks list **Dependabot auto-merge** green. When Test is green the same App merges it, and
      Actions shows a CI run on `main` (event `push`) that deploys. Nothing to do; afterwards look at two or three pages.
-     To hold one back, click **Disable auto-merge** on it.
-   - **By hand, steps 2 to 4:** an update of `actions/create-github-app-token` or `dependabot/fetch-metadata` (the two
-     actions of the auto-merge, on purpose), or an ordinary one with no "enabled auto-merge" line. For the last, open
+     To hold one back, click **Disable auto-merge** on it. The check **Turn on auto-merge** stays yellow until the merge
+     (at most 50 minutes): it turns auto-merge on again if GitHub drops it with "Repository rule violations found". If
+     the pull request is still open with a green Test and no auto-merge, open Actions → **Dependabot auto-merge** → its
+     run → **Re-run all jobs** (possible for 30 days; after that, comment `@dependabot rebase` on it).
+   - **By hand, steps 2 to 5:** an update of Playwright (`@playwright/test`, a pull request of its own; a comment on it
+     says what to do), of `actions/create-github-app-token` or `dependabot/fetch-metadata` (the two
+     actions of the auto-merge, on purpose), or another one with no "enabled auto-merge" line. For the last, open
      Actions → **Dependabot auto-merge** → its run: red at **Turn on auto-merge** means the App's secrets are missing
      or its key was revoked (`docs/setup.md` step 10c).
 2. **Files changed** should show only `package.json` and `pnpm-lock.yaml` (or, for an Action, one line in
@@ -253,12 +255,11 @@ itself when Test is green; you act only on the others.
    the photo bucket. Dependabot's runs read only Dependabot secrets; Settings → Secrets and variables → **Dependabot**
    must have `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `CLOUDFLARE_ACCOUNT_ID` (`docs/setup.md`, step 5). Add
    what is missing, then **Re-run failed jobs**. Red at **Visual suite (exact pixels)**: the update draws a page
-   differently (most often `@playwright/test`, which brings a new Chromium). Since decision 0052 such an update fails
-   Test, so it does not merge by itself: auto-merge stays on and waits for you. Look at the diff pictures ("The visual
-   check is red", step 1). If only the drawing changed, accept it on the Dependabot branch with steps 3 and 4 there; your
-   push runs Test again and, once green, the pull request merges by itself. To decide later, click **Disable
-   auto-merge** first. Red anywhere else: as "Test is red".
-6. A major version: do not merge from GitHub. Ask an agent to make it a pull request of its own with the full QA run
+   differently. On a Playwright pull request this is expected (a new Chromium) and means: **run Update visual baselines,
+   look at the diffs, commit both sets** ("The visual check is red", steps 1 to 4). Your push runs Test again; once
+   green, merge by hand. On any other update, look at the diffs first: if only the drawing changed, do the same, and it
+   merges by itself. Red anywhere else: as "Test is red".
+6. An Astro major: Dependabot does not open it. Ask an agent to make it a pull request of its own with the full QA run
    (`pnpm qa` and `pnpm qa:production`) and to read the upgrade notes.
 
 **Worked example: PR #31, `Bump astro from 7.4.8 to 7.4.12`.** Opened 2026-11-16; Astro is the site's builder, so
