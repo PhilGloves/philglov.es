@@ -15,12 +15,12 @@ I've gone through so many things I don't even know where to start from.
 
 Overall, it's been a great experience, full of ups and downs and I'll tell you why.
 
-It all starts back in September, when, after completing the [Camino](philglov.es/camino) and having another [italian summer](philglov.es/itsummer) full of food, travel, friends and bullshit, I started looking actively for a job.
+It all starts back in September, when, after completing the [Camino](/camino) and having another [italian summer](/itsummer) full of food, travel, friends and bullshit, I started looking actively for a job.
 
-I've completed my bachelor [degree](philglov.es/uni) earlier this year, exactly on March 25th 2026 and had no idea of what my life was going to be after that so I just mingled around without doing anything "productive" whatsoever.
+I've completed my bachelor [degree](/uni) earlier this year, exactly on March 25th 2026 and had no idea of what my life was going to be after that so I just mingled around without doing anything "productive" whatsoever.
 I was just so scared about having an adult life, a job, a rent, a family (?) that I felt paralized and kept doing whatever came to my mind.
 
-Finally, thanks to [therapy](philglov.es/therapy), I kind of popped the bubble where I was stuck in and started looking around for a job in the real world.
+Finally, thanks to [therapy](/therapy), I kind of popped the bubble where I was stuck in and started looking around for a job in the real world.
 I've applied for so many positions here and there (luckly with the help of modern AI) that I got so sad when I barely received any answer from companies.
 It seemed that I wasn't just good enough for people to even consider me for a first screening.
 
