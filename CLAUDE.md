@@ -310,6 +310,9 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   addendum), npm and GitHub Actions; only updates of the workflow's own two actions and of Playwright (its own Dependabot
   group, with a comment for the owner) stay manual, and Astro majors are not opened. The job "Turn on auto-merge" waits for the merge and turns auto-merge on again when GitHub drops it because it
   still read Test as in progress (#86, #87, #92); auto-merge turned off by a person stays off.
+- 2026-12-28: a Publish still open after 15 minutes sends the owner one email with its pull request
+  ([0056](docs/decisions/0056-stuck-publish-email.md)): production's daily cron is now `*/15 * * * *` (`QUARTER_HOURLY`),
+  whose 03:00 UTC run is still the daily retention; staging and preview are unchanged and never send.
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
