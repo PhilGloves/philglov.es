@@ -13,3 +13,5 @@ comments: true
 [Placeholder] A second paragraph, typed on the phone:
 its second line,
 and its third.
+
+[Placeholder] Links to entries: [one not written yet](/not-written-yet), [one that exists](/lisbona) and [a page](/about).

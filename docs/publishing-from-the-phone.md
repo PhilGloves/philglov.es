@@ -17,6 +17,10 @@ Until launch this is staging's `/admin/write`. From launch, write and edit entri
    box say so, and how to write a link: `[words](https://address)`. The cheat sheet under them lists the rest. Plain HTML for text (`<abbr>`, `<kbd>`, `<details>`, a table)
    is fine; anything that could redirect, embed, collect or run something (a `<meta>`, `<iframe>`, `<form>`,
    `<script>`, `<style>`, a `javascript:` link) fails the checks, and the pull request says which (decision 0030).
+   To link to another entry, write its address from the slash: `[therapy](/therapy)`, or `/it/therapy` for the Italian
+   one. It may be an entry you have not written yet: the page shows the words without a link, and they become a link by
+   themselves when that entry goes live. A mistyped slug looks the same, so check the words once both are live
+   (decision [0057](decisions/0057-links-to-entries-not-written-yet.md)).
 4. Photos (JavaScript needed): pick them, and they upload one at a time, retrying by themselves. Write each one's alt
    text (what is in it and why it matters) and, if you like, a caption. While a photo is still uploading, Publish and
    Save draft wait for it and say so.

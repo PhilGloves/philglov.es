@@ -310,6 +310,9 @@ contatto]` …) and a bracket starting with "Placeholder"/"Segnaposto" on the bu
   addendum), npm and GitHub Actions; only updates of the workflow's own two actions and of Playwright (its own Dependabot
   group, with a comment for the owner) stay manual, and Astro majors are not opened. The job "Turn on auto-merge" waits for the merge and turns auto-merge on again when GitHub drops it because it
   still read Test as in progress (#86, #87, #92); auto-merge turned off by a person stays off.
+- 2026-12-30: in a journal entry, a link to an entry not written yet (`/<slug>`, `/it/<slug>`) is plain text and becomes
+  a link on the first build where that entry exists ([0057](docs/decisions/0057-links-to-entries-not-written-yet.md));
+  the build prints each one ("Waiting link in …"). The owner leaves them as reminders: never remove them.
 - Open owner questions are listed at the top of `TICKETS.md`. Do not guess them.
 
 ## Folder map
@@ -323,7 +326,7 @@ src/content/photos/<series>/photos.json
 src/pages/                    routes (en at /, it under /it)
 src/layouts/ src/components/  one Astro component per piece of UI
 src/views/ src/lib/           page views; pure logic (entries, seo, robots, xml) tested in tests/unit;
-                              entry-line-breaks.ts the Markdown plugin for entries (0037)
+                              entry-line-breaks.ts the Markdown plugins for entries (0037), waiting-links.ts (0057)
 src/styles/tokens.css         design tokens, measured contrast (design agent)
 src/styles/site.css           the one stylesheet: layers, layout, components, admin, print (0014)
 src/assets/brand/             placeholder favicon, share-image template, brand.config.ts
@@ -545,5 +548,8 @@ put`; non-secret config as per-env vars in `wrangler.jsonc` (`secrets.required` 
   `break`, and touches nothing else (headings, code, HTML, pages). Feeds and descriptions come from the front matter,
   never from the rendered text. The write page's two lines under the text box and the cheat sheet say the same thing
   (`LINE_HINT`, `LINK_HINT` in `worker/src/admin/write.ts`).
+- Waiting links (0057): only an address that could be an entry's may lose its link; the smoke test stays as strict as it
+  is. Rendered entries depend on which other files exist, so `entryLineBreaks()` makes every build render them again
+  (`renderedAt`); keep it, or CI's restored cache leaves a link as plain text.
 - No translation tooling of any kind: no AI or translation API, script, CI job, key, secret or dependency. hreflang
   pairs only when both language versions exist (`hasTwin` in `BaseLayout.astro`).
