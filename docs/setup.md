@@ -512,7 +512,8 @@ no valid `Cf-Access-Jwt-Assertion` for that AUD, every `/admin` URL answers 403.
 
 1. Email → **Email Routing** on philglov.es: route `phil@philglov.es` to your personal inbox; verify that destination
    address.
-2. Notifications for new comments and reports (page title and a link to `/admin`, nothing else). Your address is
+2. Notifications for new comments and reports (page title and a link to `/admin`, nothing else) and for a Publish that
+   is stuck (its title and pull request, decision 0056). Your address is
    **never written in the repository** (owner decision O2, 2026-11-12; the repository is public): it lives only in the
    `NOTIFY_TO` secret. Set it (wrangler asks for the value; type or paste it there):
 

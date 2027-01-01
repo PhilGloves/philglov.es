@@ -51,6 +51,7 @@ import {
 } from "../github.ts";
 import { html, Safe } from "../html.ts";
 import { log } from "../log.ts";
+import { notify } from "../notify.ts";
 import { manifest, pathFor, type Entry, type Lang } from "../manifest.ts";
 import { randomId, sha256Hex } from "../crypto.ts";
 import { required } from "../secrets.ts";
@@ -128,6 +129,18 @@ export const publications = (env: Env): Promise<OpenPublication[] | null> =>
         return null;
       })
     : Promise.resolve([]);
+
+/**
+ * One email per publisher pull request that is not merged after ATTENTION_AFTER (decision 0056). Runs every 15 minutes
+ * (QUARTER_HOURLY), so each pull request is in this window on exactly one run and nothing has to be remembered.
+ * shortcut: a run that is missed or cannot reach GitHub sends nothing, keep a "told" row in D1 if that ever happens.
+ */
+export async function notifyStuck(env: Env, now: number): Promise<void> {
+  for (const p of (await publications(env)) ?? []) {
+    const age = now - p.openedAt;
+    if (age >= ATTENTION_AFTER && age < 2 * ATTENTION_AFTER) await notify(env, "stuck", p.title, p.url);
+  }
+}
 
 /** The other-language version of slug in lang, from main or else from the newest open publisher pull request. */
 async function twinOf(env: Env, slug: string, lang: Lang, open?: OpenPublication[] | null): Promise<Twin | null> {
