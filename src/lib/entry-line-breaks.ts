@@ -25,19 +25,23 @@ import { relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import { collectionDir } from "../../scripts/lib/content-root.ts";
+import { waitingLinks } from "./waiting-links.ts";
 
 /** The few shapes of Sätteri's plugin API this file uses (satteri is Astro's dependency, not ours). */
 interface MdastNode {
   type: string;
   value?: string;
+  url?: string;
+  children?: readonly MdastNode[];
 }
 interface MdastContext {
   parent(node: MdastNode): MdastNode | undefined;
   replaceNode(node: MdastNode, replacement: MdastNode[]): void;
 }
-interface MdastPlugin {
+export interface MdastPlugin {
   name: string;
-  text(node: MdastNode, ctx: MdastContext): void;
+  link?(node: MdastNode, ctx: MdastContext): void;
+  text?(node: MdastNode, ctx: MdastContext): void;
 }
 type MdastPluginFactory = (ctx: { fileURL: URL | undefined }) => MdastPlugin | null;
 
@@ -73,20 +77,27 @@ export function isEntryFile(fileURL: URL | undefined): boolean {
 
 /** The plugin for journal entries only; nothing for any other Markdown file. */
 const forEntries: MdastPluginFactory = ({ fileURL }) => (isEntryFile(fileURL) ? lineBreaks : null);
+/** Links to entries not written yet become plain text (waiting-links.ts, decision 0057). */
+const linksForEntries: MdastPluginFactory = ({ fileURL }) =>
+  fileURL && isEntryFile(fileURL) ? waitingLinks(fileURL) : null;
 
 export function entryLineBreaks(): AstroIntegration {
   return {
     name: NAME,
     hooks: {
       "astro:config:setup": ({ config }) => {
-        const processor = config.markdown.processor as { name: string; options: { mdastPlugins?: unknown[] } };
-        if (processor.name !== "satteri" || !Array.isArray(processor.options.mdastPlugins))
+        const processor = config.markdown.processor as { name: string; options: Record<string, unknown> };
+        const plugins = processor.options["mdastPlugins"];
+        if (processor.name !== "satteri" || !Array.isArray(plugins))
           throw new Error(
             `${NAME}: the Markdown processor is "${processor.name}", not Astro's default Sätteri, so a line break ` +
               "typed in a journal entry would no longer be a line break on the page (decision 0037).",
           );
         // Once, even when the hook runs again (a restart of the dev server).
-        if (!processor.options.mdastPlugins.includes(forEntries)) processor.options.mdastPlugins.push(forEntries);
+        if (!plugins.includes(forEntries)) plugins.push(linksForEntries, forEntries);
+        // Astro keeps rendered entries between builds (CI restores them) while their file and the config are the same.
+        // A link depends on other files, so a value that is never the same makes every build render them again (0057).
+        processor.options["renderedAt"] = Date.now();
       },
     },
   };

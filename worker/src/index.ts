@@ -11,12 +11,12 @@ import { MODERATION_SCRIPT, NOW_SCRIPT, WRITE_SCRIPT } from "./admin/client.ts";
 import { moderationAction, moderationPage } from "./admin/moderation.ts";
 import { nowAction, nowForm } from "./admin/now.ts";
 import { upload } from "./admin/upload.ts";
-import { referenceJson, writeAction, writeForm } from "./admin/write.ts";
+import { notifyStuck, referenceJson, writeAction, writeForm } from "./admin/write.ts";
 import { handleComment, handleReport, readForm, wantsJson } from "./forms.ts";
 import { adminHeaders, withHeaders } from "./headers.ts";
 import { log } from "./log.ts";
 import { pageHeaders, plain, servePage } from "./page.ts";
-import { runScheduled } from "./scheduled.ts";
+import { isDaily, QUARTER_HOURLY, runScheduled } from "./scheduled.ts";
 import { required } from "./secrets.ts";
 import { checkCsrfToken } from "./tokens.ts";
 
@@ -115,6 +115,10 @@ export default {
   },
 
   async scheduled(controller, env): Promise<void> {
+    if (controller.cron === QUARTER_HOURLY) {
+      await notifyStuck(env, controller.scheduledTime);
+      if (!isDaily(controller.scheduledTime)) return;
+    }
     await runScheduled(controller, env);
   },
 } satisfies ExportedHandler<Env>;

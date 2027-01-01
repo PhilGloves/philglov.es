@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { WEEKLY } from "../../worker/src/scheduled.ts";
+import { QUARTER_HOURLY, WEEKLY } from "../../worker/src/scheduled.ts";
 
 /** wrangler.jsonc without comments and trailing commas (no JSONC parser among the dependencies). */
 function config(): {
@@ -34,11 +34,12 @@ test("PHOTO_UPLOADS: production always takes photos; staging and preview take th
 
 // The Worker picks the backup job by comparing controller.cron with WEEKLY character for character: a cron that
 // differs would run nothing on Sunday, with no error anywhere (restore test, 2026-12-03).
-test("every environment's crons are the daily job and WEEKLY, exactly", () => {
+test("every environment's crons are the daily job (every 15 minutes on production, 0056) and WEEKLY, exactly", () => {
   type Crons = { triggers?: { crons?: string[] } };
   const c = config() as ReturnType<typeof config> & Crons;
   const all: [string, Crons][] = [["top level", c], ...Object.entries(c.env as Record<string, Crons>)];
-  for (const [name, block] of all) assert.deepEqual(block.triggers?.crons, ["0 3 * * *", WEEKLY], name);
+  for (const [name, block] of all)
+    assert.deepEqual(block.triggers?.crons, [name === "production" ? QUARTER_HOURLY : "0 3 * * *", WEEKLY], name);
 });
 
 type Config = ReturnType<typeof config>;

@@ -17,6 +17,12 @@ export const BACKUP_WEEKS = 12;
 // Sunday 04:00 UTC, written as SUN: on Cloudflare 1 is Sunday, not Monday. controller.cron is the configured string
 // character for character, so wrangler.jsonc must say exactly this (tests/unit/wrangler-config.test.ts).
 export const WEEKLY = "0 4 * * SUN";
+// Production only: looks for a stuck Publish (0056), and its 03:00 run is also the daily job, so production keeps two
+// crons (Cloudflare limits how many an account may have).
+export const QUARTER_HOURLY = "*/15 * * * *";
+
+/** Whether this run is the 03:00 UTC one. */
+export const isDaily = (time: number): boolean => new Date(time).toISOString().slice(11, 16) === "03:00";
 
 export async function retention(db: D1Database, now = Date.now()): Promise<void> {
   const ipCutoff = now - IP_HASH_DAYS * DAY;
