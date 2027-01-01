@@ -163,7 +163,8 @@
         "GITHUB_REPO": "PhilGloves/philglov.es",
       },
       "send_email": [{ "name": "EMAIL" }],
-      "triggers": { "crons": ["0 3 * * *", "0 4 * * SUN"] },
+      // Every 15 minutes: a stuck Publish (0056); its 03:00 run is the daily retention.
+      "triggers": { "crons": ["*/15 * * * *", "0 4 * * SUN"] },
       "d1_databases": [
         {
           "binding": "DB",

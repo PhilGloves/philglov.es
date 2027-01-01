@@ -212,6 +212,51 @@ describe("backups", () => {
     await worker.scheduled(createScheduledController({ cron: "0 4 * * SUN", scheduledTime: NOW }), env);
     expect(await env.BACKUPS.head("backups/2026-11-12.json")).not.toBeNull();
   });
+
+  test("production's 15-minute cron deletes old data on its 03:00 run only (0056)", async () => {
+    const { slug } = await twinEntry();
+    const left = () => env.DB.prepare("SELECT COUNT(*) AS n FROM comments").first("n");
+    await insertComment({ slug, status: "rejected", created_at: NOW - 40 * DAY });
+    const run = (scheduledTime: number) =>
+      worker.scheduled(createScheduledController({ cron: "*/15 * * * *", scheduledTime }), env);
+    await run(NOW + 3.25 * 3_600_000);
+    expect(await left()).toBe(1);
+    await run(NOW + 3 * 3_600_000);
+    expect(await left()).toBe(0);
+  });
+
+  test("a Publish not merged after 15 minutes is emailed once, with its pull request; others are not (0056)", async () => {
+    const tick = NOW + 16 * 3_600_000;
+    const pull = (n: number, minutes: number, login = "philglov-publisher[bot]") => ({
+      html_url: `https://github.com/PhilGloves/philglov.es/pull/${n}`,
+      title: `Edit en/entry-${n}`,
+      created_at: new Date(tick - minutes * 60_000).toISOString(),
+      user: { login },
+    });
+    await fetch("https://api.github.com/__set", {
+      method: "POST",
+      body: JSON.stringify({ pulls: [pull(1, 20), pull(2, 5), pull(3, 20, "someone")] }),
+    });
+    const send = vi.fn(async () => undefined);
+    const production = { ...env, NOTIFY: "on", NOTIFY_TO: "me@example.test", EMAIL: { send } } as unknown as Env;
+    const run = (scheduledTime: number) =>
+      worker.scheduled(createScheduledController({ cron: "*/15 * * * *", scheduledTime }), production);
+    await run(tick - 15 * 60_000);
+    expect(send).not.toHaveBeenCalled();
+    await run(tick);
+    expect(send).toHaveBeenCalledTimes(1);
+    await run(tick + 15 * 60_000); // the second one, now 20 minutes old
+    await run(tick + 30 * 60_000);
+    expect(send).toHaveBeenCalledTimes(2);
+    await fetch("https://api.github.com/__reset", { method: "POST" });
+  });
+
+  test("the stuck-publish email links to the pull request", () => {
+    const url = "https://github.com/PhilGloves/philglov.es/pull/1";
+    const mime = notificationMime("stuck", "Edit en/a: A", "a@philglov.es", "b@example.test", new Date(NOW), "x", url);
+    expect(mime).toContain("Subject: Not live yet: Edit en/a: A");
+    expect(atob((mime.split("\r\n\r\n")[1] ?? "").replace(/\r\n/g, ""))).toContain(`Read it at ${url}`);
+  });
 });
 
 describe("headers on every kind of response", () => {
